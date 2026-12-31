@@ -75,7 +75,7 @@ export function shop(menu,connected){
   if($('#checkout')){$('#checkout').scrollIntoView();return}
   openPanel(`<h2 id="sheet-title">Your bag</h2><p class="fine">${demo}</p>`+(bag.length?`
   <div class="lines">${lineMarkup()}</div><div class="total">Subtotal <strong>${money(subtotal())}</strong></div>
-  ${bag.every(available)?'<button class="primary full" id="proceed">Checkout →</button>':'<p>Remove unavailable items to continue.</p>'}`:'<p>Your bag is empty.</p><a class="primary" href="/menu">Browse menu</a>'))
+  ${document.documentElement.hasAttribute('data-preview')?'<p>Preview only. Your bag stays in this tab. Ordering is unavailable.</p>':bag.every(available)?'<button class="primary full" id="proceed">Checkout →</button>':'<p>Remove unavailable items to continue.</p>'}`:'<p>Your bag is empty.</p><a class="primary" href="/menu">Browse menu</a>'))
   if($('.lines'))bindLines($('.lines'),showBag)
   if($('#proceed'))$('#proceed').onclick=()=>{sheet.close();$('#toast').textContent='';panel.innerHTML='';window.dispatchEvent(new Event('leavehome'));history.pushState({},'','/checkout');$('#main').innerHTML='<section id="checkout" class="wrap"></section>';document.body.className='';for(const a of document.querySelectorAll('#mast a[href="#menu"]'))a.href='/menu';$('#mast').classList.remove('over');scrollTo({top:0,behavior:'instant'});checkout()}
  }

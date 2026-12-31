@@ -8,7 +8,7 @@ window.onpopstate=()=>{if(location.pathname!==path||$('#checkout')&&path!=='/che
 async function init(){
  const menu={products:catalogue,open:true,paused:false,tables:['1','2','3'],revision:1}
  let connected=false
- try{
+ if(!document.documentElement.hasAttribute('data-preview'))try{
   Object.assign(menu,await api('menu'));connected=true
  }catch{}
  if(path.startsWith('/staff')||path==='/order'){

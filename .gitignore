@@ -4,6 +4,7 @@ node_modules/
 *.log
 .env*
 .vercel/
+/dist/
 /reference video/
 /assets/food/originals/
 /evidence/
