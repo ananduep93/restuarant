@@ -38,21 +38,30 @@ export function home(products,add){
  const media=matchMedia('(prefers-reduced-motion: reduce)')
  let still=media.matches||localStorage.demoStill==='yes'||!!navigator.connection?.saveData
  let stop,version=0
+ const gate=$('.gate'),arrival=$('#arrival'),story=$('#story')
+ let span=0,lastY=-1
+ function measure(){
+  span=Math.max(1,arrival.offsetHeight-gate.offsetHeight)
+  lastY=-1
+  stage()
+ }
  function stage(){
-  if(still||!$('#arrival'))return
-  const h=$('.gate').offsetHeight
-  const progress=Math.max(0,Math.min(1,scrollY/Math.max(1,$('#arrival').offsetHeight-h)))
+  if(still)return
+  const y=Math.min(scrollY,span)
+  if(lastY===y)return
+  lastY=y
+  const progress=Math.max(0,y/span)
   const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
-  const set=(k,v)=>document.body.style.setProperty('--'+k,v)
+  const set=(k,v)=>(k==="rise"||k==="reveal"?story:gate).style.setProperty('--'+k,v)
   set('open',ease(progress*2.1))
   set('push',ease(progress*1.4))
   set('reveal',ease((progress-.37)/.63))
-  set('rise',Math.min(0,scrollY-($('#arrival').offsetHeight-h))+'px')
-  $('#story').inert=progress<.66
-  $('.gate').inert=progress>.65
+  set('rise',(y-span)+'px')
+  if(story.inert!==(progress<.66))story.inert=progress<.66
+  if(gate.inert!==(progress>.65))gate.inert=progress>.65
  }
- window.addEventListener('scroll',stage,{passive:true})
- window.addEventListener('resize',stage)
+ const sizes=new ResizeObserver(measure)
+ sizes.observe(arrival);sizes.observe(gate)
  function setMotion(){
   const v=++version
   stop?.();stop=null
@@ -62,7 +71,7 @@ export function home(products,add){
   }).catch(()=>{if(v===version){still=true;setMotion()}})
   document.body.classList.toggle('still',still)
   if(still){$('#story').inert=false;$('.gate').inert=false}
-  else stage()
+  else measure()
   $('#motion').textContent=still?'▷':'Ⅱ'
   $('#motion').title=still?'Enable motion':'Switch to stills'
   $('#motion').setAttribute('aria-label',$('#motion').title)
@@ -81,11 +90,15 @@ export function home(products,add){
  media.onchange=()=>{still=media.matches;setMotion()}
  setMotion()
  const sections=[...document.querySelectorAll('main section')]
+ let lastSection
  function update(){
   if(location.pathname!=='/')return
   const section=sections.filter(el=>el.getBoundingClientRect().top<innerHeight*.38).at(-1)
-  if(!section)return
-  $('#mast').classList.toggle('over',scrollY<innerHeight*.63)
+  const over=scrollY<innerHeight*.63
+  stage()
+  $('#mast').classList.toggle('over',over)
+  if(!section||section===lastSection)return
+  lastSection=section
   $('#mast').dataset.chapter=section.id
   if(section.id==='order')$('.openbag').setAttribute('aria-current','location')
   else $('.openbag').removeAttribute('aria-current')
@@ -97,7 +110,7 @@ export function home(products,add){
   })
  }
  window.addEventListener('scroll',update,{passive:true});update()
- window.addEventListener('leavehome',()=>{version++;window.removeEventListener('scroll',stage);window.removeEventListener('resize',stage);lazy.disconnect();stop?.();window.removeEventListener('scroll',update);media.onchange=null;document.body.classList.remove('moving')},{once:true})
+ window.addEventListener('leavehome',()=>{version++;sizes.disconnect();lazy.disconnect();stop?.();window.removeEventListener('scroll',update);media.onchange=null;document.body.classList.remove('moving')},{once:true})
  return ()=>kitchens.forEach(k=>k.refresh())
 }
 
