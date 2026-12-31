@@ -134,7 +134,7 @@ export function venue(fallback){
  gl.enable(gl.DEPTH_TEST);gl.clearColor(.48,.28,.14,1)
  const sections=[...document.querySelectorAll('main section')]
  const textures=[],names=['','arrival','table','chef','coffee']
- let ranges,pending=0,last=-1,released=false,ratio=Math.min(1.5,devicePixelRatio),slow=0,previousTime=0
+ let ranges,pending=0,last=-1,released=false,ratio=Math.min(1.5,devicePixelRatio),slow=0,previousTime=0,fastest=16.67
  function release(){
   if(released)return
   released=true;cancelAnimationFrame(pending)
@@ -162,20 +162,19 @@ export function venue(fallback){
   if(released||document.hidden)return
   const p=progressAt(scrollY,ranges)
   if(p===last)return
-  if(time-previousTime>39&&time-previousTime<180)slow++
+  const interval=time-previousTime
+  if(interval>6)fastest=Math.min(fastest,interval)
+  if(interval>fastest*1.6&&interval<180)slow++
   else slow=Math.max(0,slow-1)
   previousTime=time
   if(slow>18&&ratio>.65){
-   ratio=ratio>1?1:.65;slow=0;resize();return
+   ratio=ratio>1 ? 1 : ratio>.8 ? .8 : .65;slow=0;resize();return
   }
   last=p
   if(p>0){load(1);load(2);load(3);load(4)}
   const [x,y,z,yaw,pitch]=camera(p)
-  document.body.style.setProperty('--enter',smooth(p/.86))
-  document.body.style.setProperty('--travel',smooth((p-2)*1.22))
-  document.body.style.setProperty('--tray',smooth(p-4))
-  document.body.style.setProperty('--turn',smooth(p-5))
-  document.body.style.setProperty('--dusk',smooth(p-6))
+  sections[5].style.setProperty('--tray',smooth(p-4))
+  sections[6].style.setProperty('--turn',smooth(p-5))
   if(p===0||!textures[1])return
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   gl.uniform3f(uniforms.eye,x,y,z);gl.uniform2f(uniforms.angle,yaw,pitch)

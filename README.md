@@ -38,3 +38,4 @@ This self-contained build uses ES modules, native HTML controls and dialogs, loc
 ## Tests
 
 Use Node 24 and npm test for the isolated service and motion unit tests. For browser checks set PLAYWRIGHT_PATH to an existing Playwright module and run node tests/check.mjs with Chrome available. Screenshots and traces are written to evidence/. The original briefs and review materials are kept locally.
+With the preview running, use `node tests/refresh.mjs` on the target monitor to sample animation callback rates in visible Chrome. Keep the window foregrounded for both passes. Hardware, first-time decoding, shader compilation and browser scheduling affect the results. Automatic Git deployments are disabled in vercel.json. The local service needs persistent storage and private authentication before any hosted rollout.

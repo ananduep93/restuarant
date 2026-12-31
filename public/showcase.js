@@ -20,7 +20,7 @@ export function showcase(el,items,onAdd,trial=false,side=null){
  </div></div>`
  const $=s=>el.querySelector(s), pin=$('.pin'),canvas=$('canvas'), frame=$('.frame'), pics=[...el.querySelectorAll('.product')],buttons=[...el.querySelectorAll('.choices button')]
  const art=$('.art'),volume=$('.volume'),inspect=$('.inspect')
- let mesh,withSide=false,drag,x=0,y=0
+ let releaseTimer,mesh,withSide=false,drag,x=0,y=0
  function price(){
   const p=items[current]
   if(!side?.available)withSide=false
@@ -76,8 +76,8 @@ export function showcase(el,items,onAdd,trial=false,side=null){
   $('.add').textContent=p.available?'Add to bag ＋':'Sold out'
  }
  function paint(){
-  const box=el.getBoundingClientRect(), range=box.height-pin.offsetHeight
   if(!visible)return
+  const box=el.getBoundingClientRect(), range=box.height-pin.offsetHeight
   const v=mode==='still'||range<=1?Math.max(0,current):clamp(-box.top/Math.max(1,range))*(items.length-1)
   const {index,lift}=position(v)
   if(index!==current)select(index)
@@ -169,6 +169,7 @@ export function showcase(el,items,onAdd,trial=false,side=null){
  window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule)
  select(0)
  if(!trial){const observer=new IntersectionObserver(([e])=>{
+  clearTimeout(releaseTimer)
   visible=e.isIntersecting
   if(visible){
    el.querySelectorAll('[data-src]').forEach(img=>{
@@ -179,9 +180,13 @@ export function showcase(el,items,onAdd,trial=false,side=null){
    })
    paint();if(!ready)setup()
   }
-  else if(mode!=='still'){mesh?.dispose();mesh=null;lid?.dispose();lid=null;ready=false;seq++}
+  // Reuse shaders and textures when a scroll immediately reverses.
+  else releaseTimer=setTimeout(()=>{
+   if(visible||mode==='still')return
+   mesh?.dispose();mesh=null;lid?.dispose();lid=null;ready=false;seq++
+  },8000)
  },{rootMargin:'40% 0px'});observer.observe(el)
-  window.addEventListener('leavehome',()=>{seq++;visible=false;observer.disconnect();mesh?.dispose();lid?.dispose();window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule)},{once:true})
+  window.addEventListener('leavehome',()=>{clearTimeout(releaseTimer);seq++;visible=false;observer.disconnect();mesh?.dispose();lid?.dispose();window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule)},{once:true})
  }
  return {setMode,refresh(){select(current);paint()}}
 }

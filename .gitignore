@@ -3,6 +3,7 @@
 node_modules/
 *.log
 .env*
+.vercel/
 /reference video/
 /assets/food/originals/
 /evidence/

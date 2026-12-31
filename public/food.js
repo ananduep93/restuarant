@@ -33,7 +33,7 @@ export function relief(canvas,bowl){
  }
  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null
  gl.useProgram(program)
- const grid=[],n=80
+ const grid=[],n=48
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
   const a=x/n,b=y/n,c=(x+1)/n,d=(y+1)/n
   grid.push(a,b,c,b,c,d,a,b,c,d,a,d)
@@ -46,8 +46,10 @@ export function relief(canvas,bowl){
  const pose=gl.getUniformLocation(program,'pose')
  gl.bindTexture(gl.TEXTURE_2D,tex)
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
- let source
+ let source,lastX,lastY
  return {draw(img,x,y){
+  if(source===img&&x===lastX&&y===lastY)return
+  lastX=x;lastY=y
   if(source!==img){
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)
    source=img

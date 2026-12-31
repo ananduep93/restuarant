@@ -5,6 +5,7 @@ body{--open:0;--push:0;--reveal:0}
 .home:not(.still) #arrival{height:210svh;z-index:1}
 .home:not(.still) .gate{position:sticky;top:0}
 .home.moving #arrival .room{opacity:1;perspective:90vw}
+.home.moving .poster,.home.moving .leaf,.home.moving .welcome,.home.moving .story,.home.moving #story figure{will-change:transform}
 .home.moving .poster{transform:scale(calc(1 + var(--push)*2.1));transform-origin:50% 46%}
 .home.moving .room .leaf{display:block;width:15%;height:100%;background-size:714% 100%;clip-path:none;box-shadow:0 0 40px #1a0c02ad}
 .home.moving .room .left{background-position:left;transform:translateX(calc(-100% * var(--open))) rotateY(calc(-77deg * var(--open)))}
@@ -44,6 +45,7 @@ body #cafe.show{background:linear-gradient(115deg,#ffe6c4fa,#e4ac76ed 54%,#8d442
 .art>*:not(button){pointer-events:none}
 .art .orbit{border-color:#fff7d88c;transform:rotate(calc(var(--spin)*1deg))}
 .art .orbit:before,.art .orbit:after{display:none}
+.show[data-mode=live] .art,.show[data-mode=live] .model,.show[data-mode=live] .floaters{will-change:transform}
 .art .model,.floaters{position:absolute;inset:0}
 .model{transform:translate(calc(var(--mx)*10px),calc(var(--my)*10px - var(--toss)*3%)) scale(calc(1 - var(--toss)*.08));transition:scale .45s cubic-bezier(.2,.9,.2,1)}
 .zoom .model{scale:1.25}
