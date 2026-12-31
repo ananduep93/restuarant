@@ -1,0 +1,11 @@
+.private/
+*.sqlite*
+node_modules/
+*.log
+.env*
+/reference video/
+/assets/food/originals/
+/evidence/
+/PROJECT_ANALYSIS.md
+/Restaurant-Cafe-*.md
+/LOCAL-REVIEW.md

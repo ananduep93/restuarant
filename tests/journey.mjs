@@ -1,0 +1,60 @@
+import {serve,url,temp} from './local.mjs'
+import {launch} from './runner.mjs'
+import {readFileSync} from 'node:fs'
+import {join} from 'node:path'
+import assert from 'node:assert/strict'
+const server=await serve(),b=await launch()
+try{
+const guest=await b.newPage({viewport:{width:390,height:844},reducedMotion:'reduce',hasTouch:true})
+const staff=await b.newPage({viewport:{width:1280,height:860}})
+const errors=[]
+for(const p of [guest,staff]){p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(6000)}
+await staff.goto(url+'/staff')
+await staff.selectOption('[name=role]','owner')
+await staff.fill('[type=password]',JSON.parse(readFileSync(join(temp,'staff.json'))).owner)
+await staff.click('#login button')
+await staff.waitForSelector('#online')
+await staff.click('#audio')
+await guest.goto(url+'/t/garden-2')
+await guest.click('#confirm')
+await guest.waitForURL('**/menu')
+await guest.click('[data-item=prawn-biriyani]')
+await guest.click('#extra')
+await guest.fill('#note','Extra onions')
+await guest.click('#commit')
+await guest.click('[data-add=iced-latte]')
+await guest.screenshot({path:'evidence/menu-phone.jpg'})
+await guest.click('.openbag')
+await guest.click('#proceed')
+assert.equal(await guest.inputValue('[name=choice]'),'2')
+await guest.screenshot({path:'evidence/checkout-phone.jpg',fullPage:true})
+const sent=Date.now()
+await guest.click('#place button')
+await guest.waitForSelector('#result h2')
+await staff.waitForSelector('#queue .primary')
+console.log('order to staff',Date.now()-sent)
+assert.ok((await staff.innerText('#queue')).includes('Extra onions'))
+await staff.screenshot({path:'evidence/staff.jpg'})
+const accepted=Date.now()
+await staff.click('#queue .primary')
+await guest.waitForSelector('#result h2:text("Accepted")')
+console.log('staff to guest',Date.now()-accepted)
+await guest.screenshot({path:'evidence/receipt.jpg'})
+for(const label of ['Preparing','Ready','Completed']){
+ await staff.getByText('Mark '+label,{exact:true}).click()
+}
+await guest.waitForSelector('#result h2:text("Completed")')
+await guest.reload();await guest.waitForSelector('#result h2:text("Completed")')
+assert.equal((await staff.request.get(url+'/api/status')).status(),404)
+assert.equal((await guest.request.get(url+'/api/staff')).status(),401)
+console.log('QR to guest to owner, automatic updates and privacy OK')
+await staff.goto(url+'/')
+await staff.waitForSelector('.welcome')
+await staff.evaluate(()=>document.fonts.ready)
+await staff.screenshot({path:'evidence/desktop.jpg'})
+await guest.goto(url+'/')
+await guest.waitForSelector('.welcome')
+await guest.evaluate(()=>document.fonts.ready)
+await guest.screenshot({path:'evidence/mobile.jpg'})
+assert.deepEqual(errors,[])
+}finally{await b.close();server.kill()}
