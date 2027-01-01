@@ -56,7 +56,6 @@ body #cafe.show{background:linear-gradient(115deg,#ffe6c4fa,#e4ac76ed 54%,#8d442
  .dish:hover img{transform:scale(1.04)}.dish img{transition:transform .35s}
 }
 @media(max-width:760px){
- .home #motion{bottom:auto;top:12px;right:10px}
  .show .copy h2{font-size:min(11vw,6.4svh)}
  .show .copy h2 br{display:none}.show .copy h2 em:before{content:' '}
  .show .copy p{margin:10px auto 12px;max-width:320px;line-height:1.4}

@@ -3,7 +3,12 @@ import {catalogue} from './products.js'
 import {shop} from './shop.js'
 const path=location.pathname
 $('.close').onclick=()=>sheet.close()
-$('#more').onclick=()=>{openPanel('<h2 id="sheet-title">Explore</h2><nav>'+$('#mast nav').innerHTML+'</nav>');panel.querySelector('nav').onclick=()=>sheet.close()}
+$('#more').onclick=()=>{
+ const motion=$('#motion')
+ openPanel('<h2 id="sheet-title">Explore</h2><nav>'+$('#mast nav').innerHTML+'</nav>'+(motion?'<button id="menuMotion">'+motion.textContent+'</button>':''))
+ panel.querySelector('nav').onclick=()=>sheet.close()
+ if(motion)$('#menuMotion').onclick=()=>{sheet.close();motion.click()}
+}
 window.onpopstate=()=>{if(location.pathname!==path||$('#checkout')&&path!=='/checkout')location.reload()}
 async function init(){
  const menu={products:catalogue,open:true,paused:false,tables:['1','2','3'],revision:1}

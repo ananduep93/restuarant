@@ -123,7 +123,7 @@ export function showcase(el,items,onAdd,trial=false,side=null){
  $('.steps button').onclick=()=>choose(current-1)
  $('.steps button:last-child').onclick=()=>choose(current+1)
  $('.add').onclick=()=>{paint();if($('.add').disabled)return
-  onAdd(items[current],1,withSide)
+  onAdd(items[current],1,withSide,'',-1,$('.add'))
  }
  async function setup(){
   const id=++seq

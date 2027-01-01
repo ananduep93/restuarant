@@ -14,7 +14,7 @@ Use **Node 24** with built-in SQLite. In PowerShell, open the project directory 
 
 ### Motion preview
 
-Start at the homepage for all eight chapters. Scroll back up to reverse the doors, dish changes and café transition. Move the pointer or drag gently over the food to tilt it. Swipe horizontally to change dishes. Tap the food or use the zoom button to inspect it. The raita switch changes the pictured serving and the total. Use the floating pause control to turn off scroll effects.
+Scroll the six featured dishes forward and back or swipe across the image. On phones, the next and previous images are decoded in advance. Customise opens the options for the selected dish. Adding an item confirms the quantity with a shortcut to view the bag. Use the mobile navigation drawer or the footer to pause motion. In the kitchen and café, drag to tilt and tap to zoom.
 
 Run `node tests/motion.mjs` against the preview to check controls and capture phone and desktop stills. `node tests/preview.mjs` uses local Chrome, Playwright and FFmpeg to sample scroll positions. The video timing is illustrative. 
 

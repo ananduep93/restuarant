@@ -24,10 +24,11 @@ export function feature(root,products,add){
  <div class="visual"><div class="heroWord" aria-hidden="true"></div>
  <button class="heroArt" aria-label="Next featured item"><img draggable="false" src="/picks/iced-latte.webp" alt=""></button></div>
  <div class="picker"><button aria-label="Previous feature">‹</button>${picks.map((id,i)=>'<button data-pick="'+i+'" aria-label="Show '+products[id].name+'"><img alt="" src="'+('/picks/'+products[id].id+'.webp')+'"></button>').join('')}<button aria-label="Next feature">›</button></div>
+ <small class="hint">Swipe or scroll to explore ↓</small>
  <div class="custom" id="custom"><h2>Make it yours</h2><div class="options"></div>
  <div class="purchase"><div class="count"><button aria-label="Decrease servings">−</button><b></b><button aria-label="Increase servings">+</button></div><button class="get"></button></div></div>
  <a href="#menu" class="explore">Explore menu　↓</a></div>
- <div class="dock"><button class="customLink"><b></b><small>Customise ↑</small></button><button class="get"></button></div>`
+ <div class="track" aria-hidden="true"></div><div class="dock"><button class="customLink"><b></b><small>Customise ↑</small></button><button class="get"></button></div>`
  let index=0,qty=1,side=false,choices={},request=0
  const item=()=>products[picks[index]],extra=products.at(-1)
  const picksButtons=[...root.querySelectorAll('[data-pick]')]
@@ -94,10 +95,112 @@ export function feature(root,products,add){
   return entry.ready
  }
  function warm(i){
-  if(innerWidth<=820){
-   prepare(wrap(i+1))
-   prepare(wrap(i-1))
+  prepare(wrap(i+1))
+  prepare(wrap(i-1))
+ }
+ const track=$('.track'),dock=$('.dock')
+ let step=0,offset=0,last=-1,customising=false,scene=null
+ let timer,frame
+ function stopSettle(){
+  clearTimeout(timer)
+  cancelAnimationFrame(frame)
+ }
+ // Let the two layers resolve to a single dish when the user lifts a finger.
+ function settle(){
+  if(!root.isConnected||!scene)return
+  const start=performance.now(),from=step,to=Math.round(step)
+  function tick(time){
+   const t=Math.min(1,Math.max(0,(time-start)/210))
+   step=from+(to-from)*(1-(1-t)**3)
+   scrub(step)
+   if(t<1)frame=requestAnimationFrame(tick)
   }
+  frame=requestAnimationFrame(tick)
+ }
+ function clearScene(){
+  if(!scene)return
+  if(scene.waiting!=null){scene=null;return}
+  scene.layer.remove()
+  for(const img of scene.images)img.removeAttribute('style')
+  $('.intro').removeAttribute('style')
+  $('.heroWord').removeAttribute('style')
+  art.replaceChildren(scene.images[index===scene.a?0:1])
+  scene=null
+ }
+ function scrub(value){
+  const n=Math.min(picks.length-2,Math.floor(value)),a=wrap(n+offset),b=wrap(a+1)
+  const u=Math.max(0,Math.min(1,(value-n-.12)/.76))
+  const t=u*u*(3-2*u)
+  const active=t<.5?a:b
+  if(!scene||scene.a!==a){
+   if(t===0&&index===a&&!scene&&target===a)return
+   if(t===1&&index===b&&!scene&&target===b)return
+   if(scene?.waiting===a)return
+   const token=++request
+   target=active
+   clearScene()
+   scene={waiting:a}
+   Promise.all([prepare(a,'high'),prepare(b,'high')]).then(images=>{
+    if(token!==request||!root.isConnected)return
+    scene=null
+    if(images.some(img=>!img)){target=index;return}
+    root.querySelector('.heroBackdrop')?.remove()
+    for(const img of images)img.getAnimations().forEach(animation=>animation.cancel())
+    const layer=document.createElement('div')
+    layer.className='heroBackdrop'
+    layer.style.cssText=theme(picks[b])
+    root.prepend(layer)
+    scene={a,b,images,layer}
+    scrub(step)
+   })
+   return
+  }
+  target=active
+  if(index!==active){index=active;render();warm(index)}
+  const {images,layer}=scene
+  const front=images[active===a?0:1],back=images[active===a?1:0]
+  if(art.firstElementChild!==front||art.children.length!==2)art.replaceChildren(front,back)
+  if(front.alt!==item().name)front.alt=item().name
+  if(back.alt)back.alt=''
+  if(layer.dataset.side!==String(active)){
+   layer.dataset.side=active
+   layer.style.cssText=theme(picks[active===a?b:a])
+  }
+  layer.style.opacity=active===a?t:1-t
+  images.forEach((img,j)=>{
+   const d=j-t
+   img.style.transform='translate3d(0,'+(d*34)+'%,0) scale('+(1-Math.abs(d)*.14)+')'
+   img.style.opacity=1-Math.abs(d)
+  })
+  const d=active===a?-t:1-t
+  $('.intro').style.transform='translateY('+(d*32)+'px)'
+  $('.intro').style.opacity=1-Math.abs(d)*1.4
+  $('.heroWord').style.transform='translateX('+(d*24)+'%) scaleX(.78)'
+  if(t===0||t===1)clearScene()
+ }
+ function scroll(still){
+  dock.classList.toggle('past',scrollY+innerHeight>=root.offsetHeight)
+  const span=track.offsetHeight
+  if(still||!span){
+   stopSettle()
+   if(scene){request++;clearScene();target=index}
+   step=0;last=-1;offset=index
+   return
+  }
+  const y=Math.max(0,Math.min(span,scrollY))
+  if(customising){
+   if(y===span)return
+   if(y>last){last=y;return}
+   if(y!==0&&y===last)return
+   customising=false
+  }
+  if(y===last)return
+  last=y
+  stopSettle()
+  step=y/span*(picks.length-1)
+  if(step===0&&offset===0&&index===0&&!scene)return
+  scrub(step)
+  if(y>0&&y<span)timer=setTimeout(settle,180)
  }
  function swap(img,dir){
   const previous=art.firstElementChild
@@ -124,7 +227,10 @@ export function feature(root,products,add){
   }
  }
  async function select(next){
+  stopSettle()
   const i=wrap(next),token=++request
+  clearScene()
+  offset=wrap(i-Math.round(step))
   target=i
   const img=await prepare(i,'high')
   if(token!==request||!root.isConnected)return
@@ -163,8 +269,16 @@ export function feature(root,products,add){
  $('.picker button:last-child').onclick=()=>select(target+1)
  $('.count button').onclick=()=>{qty=Math.max(1,qty-1);totals()}
  $('.count button:last-child').onclick=()=>{qty=Math.min(10,qty+1);totals()}
- for(const btn of root.querySelectorAll('.get'))btn.onclick=()=>add(item(),qty,side,Object.entries(choices).map(([k,v])=>k+': '+v).join(', '))
- $('.customLink').onclick=()=>$('.custom').scrollIntoView({block:'center'})
+ for(const btn of root.querySelectorAll('.get'))btn.onclick=()=>add(item(),qty,side,Object.entries(choices).map(([k,v])=>k+': '+v).join(', '),-1,btn)
+ $('.customLink').onclick=()=>{
+  stopSettle()
+  customising=true
+  request++;target=index
+  last=Math.min(track.offsetHeight,scrollY)
+  clearScene()
+  const top=track.offsetHeight+$('.custom').offsetTop-80
+  scrollTo({top,behavior:'instant'})
+ }
  const art=$('.heroArt')
  let drag,swiped=false
  art.onpointerdown=e=>{drag=[e.clientX,e.clientY];swiped=false;art.setPointerCapture(e.pointerId)}
@@ -179,5 +293,5 @@ export function feature(root,products,add){
  render()
  select(0)
  warm(0)
- return ()=>{if(picks[index]===0)options();totals()}
+ return {scroll,refresh(){if(picks[index]===0)options();totals()}}
 }

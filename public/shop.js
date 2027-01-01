@@ -30,7 +30,33 @@ export function shop(menu,connected){
   if($('#tray'))$('#tray').innerHTML=bag.length?`<div class="board">${bag.slice(0,5).map(l=>`<img src="${photo(lookup(l.id))}" alt="${lookup(l.id).name}">`).join('')}</div><p>${count()} items · ${money(subtotal())}</p><button class="primary">Review bag ↗</button>`:'<p>Your tray is empty.</p><a href="#menu" class="line">Explore the menu ↑</a>'
   if($('#tray button'))$('#tray button').onclick=showBag
  }
- function add(p,qty=1,raita=false,note='',edit=-1){
+ let confirmation=0
+ function flyToBag(p,qty,side,source){
+  const key=++confirmation
+  const badge=$('.openbag b')
+  const arrived=()=>{
+   if(key!==confirmation||sheet.open)return
+   badge.classList.add('pulse')
+   badge.onanimationend=()=>badge.classList.remove('pulse')
+   notify('✓ Added '+qty+' × '+p.name+(side?' + raita':'')+' · '+money(subtotal())+' total',showBag)
+  }
+  if(!source||document.body.classList.contains('still')||localStorage.demoStill==='yes'||matchMedia('(prefers-reduced-motion:reduce)').matches||!Element.prototype.animate){
+   arrived();return
+  }
+  const to=badge.getBoundingClientRect()
+  const x=source.left+source.width/2-40,y=source.top+source.height/2-40
+  const tx=to.left+to.width/2-40,ty=to.top+to.height/2-40
+  const mini=document.createElement('div')
+  mini.className='foodFlight'
+  mini.setAttribute('aria-hidden','true')
+  mini.innerHTML='<img alt="" src="/picks/'+p.id+'.webp"><b>×'+qty+'</b>'
+  document.body.append(mini)
+  const frame=(x,y,s)=>({transform:'translate3d('+x+'px,'+y+'px,0) scale('+s+')'})
+  const flight=mini.animate([frame(x,y,.78),{...frame(Math.max(0,x+(tx-x)*.35-34),Math.max(20,y+(ty-y)*.43-42),1.1),offset:.43},frame(tx,ty,.26)],{duration:560,easing:'cubic-bezier(.24,.6,.4,1)'})
+  flight.onfinish=()=>{mini.remove();arrived()}
+  flight.oncancel=()=>mini.remove()
+ }
+ function add(p,qty=1,raita=false,note='',edit=-1,source=null){
   if(!p.available||raita&&!extra.available)return
   const same=bag.find((l,i)=>i!==edit&&l.id===p.id&&l.raita===raita&&l.note===note)
   const issue=qty+(same?.qty||0)>10?'Maximum 10 per line.':count()+qty-(bag[edit]?.qty||0)>30?'Maximum 30 items per order.':''
@@ -38,12 +64,10 @@ export function shop(menu,connected){
   if(edit>=0)bag.splice(edit,1)
   if(same)same.qty+=qty
   else bag.splice(edit>=0?edit:bag.length,0,{id:p.id,qty,raita,note})
+  const origin=source?.getBoundingClientRect()
   sync();sheet.close()
-  const badge=$('.openbag b')
-  badge.classList.add('pulse')
-  badge.onanimationend=()=>badge.classList.remove('pulse')
   if(edit>=0){if($('#checkout'))checkout();else showBag()}
-  else notify(p.name+' added · '+money(subtotal()))
+  else flyToBag(p,qty,raita,origin)
  }
  function detail(p,edit=-1){
   const l=bag[edit];let qty=l?.qty||1
@@ -61,7 +85,7 @@ export function shop(menu,connected){
   }
   $('#quantity').onclick=e=>{if(e.target.dataset.delta){qty+=Number(e.target.dataset.delta);update()}}
   if($('#extra'))$('#extra').onchange=update
-  $('#commit').onclick=()=>add(p,qty,raita(),$('#note').value.trim(),edit)
+  $('#commit').onclick=()=>add(p,qty,raita(),$('#note').value.trim(),edit,$('#commit'))
   update()
  }
  function bindLines(root,render){
@@ -77,6 +101,7 @@ export function shop(menu,connected){
   }
  }
  function showBag(){
+  confirmation++
   if($('#checkout')){$('#checkout').scrollIntoView();return}
   openPanel(`<h2 id="sheet-title">Your bag</h2><p class="fine">${demo}</p>`+(bag.length?`
   <div class="lines">${lineMarkup()}</div><div class="total">Subtotal <strong>${money(subtotal())}</strong></div>
@@ -176,7 +201,7 @@ export function shop(menu,connected){
   $('#grid').onclick=e=>{
    const b=e.target.closest('button');if(!b)return
    if(b.dataset.item)detail(lookup(b.dataset.item))
-   else add(lookup(b.dataset.add))
+   else add(lookup(b.dataset.add),1,false,'',-1,b)
   }
   draw()
   const p=lookup(location.pathname.split('/')[2])

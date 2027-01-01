@@ -8,7 +8,7 @@
 #mast .openbag,.get,#visit .primary{background:var(--lime);color:#251e10;border:none}
 .openbag b{background:#231817;color:var(--lime)}
 body.home #arrival{position:relative;overflow:clip;color:#fffaf0}
-body.home #arrival,.heroBackdrop{background:radial-gradient(ellipse at 48% 37%,var(--glow),transparent 60%),var(--base)}
+body.home #arrival,.heroBackdrop{background:radial-gradient(ellipse 65% 64svh at 48% 43svh,var(--glow),transparent 60%),var(--base)}
 .gate{display:grid;position:relative;align-items:center;grid-template-columns:30% 45% 25%;width:91%;max-width:1590px;margin:auto;min-height:100svh;padding:95px 0 115px}
 .visual{grid-area:1/2;display:grid;place-items:center;position:relative;height:min(62svh,48vw);isolation:isolate}
 .heroWord,.dish i{position:absolute;pointer-events:none;text-transform:uppercase;font:800 min(24vw,42svh)/1 Barlow,sans-serif;letter-spacing:-.045em;color:#fff3e32b;z-index:-1}
@@ -80,9 +80,9 @@ body #order,body.moving #order{background:#efe5d6}
  #mast #more{font-size:0;min-width:44px;padding:0}
  #mast #more:before{content:'☰';font-size:21px}
  #mast .smallmenu{order:0;font-size:14px;padding:0 7px}
- .home #motion{top:10px;bottom:auto;right:calc(4% + 184px);z-index:12;background:transparent;color:var(--ink);border-color:var(--rule)}
- .home:has(#mast.over) #motion{color:white;border-color:#fff5}
- #mast .openbag{margin-left:46px}
+
+
+ #mast .openbag{font-size:13px;gap:6px}
  .home #mast.over{background:linear-gradient(#37061d40,transparent)!important}
  .home #mast.over[data-scrolled]{background:#26151beb!important}
  #mast .smallmenu{flex:none}
@@ -96,7 +96,7 @@ body #order,body.moving #order{background:#efe5d6}
  .picker{order:-1;position:relative;left:auto;bottom:auto;transform:none;width:100%;margin:12px auto 14px;gap:clamp(0px,1vw,8px)}
  .picker button{flex:0 0 44px;width:44px;height:44px;padding:2px}
  .picker img{height:34px}
- body.home #arrival,.heroBackdrop{background:radial-gradient(ellipse 80% 30% at 50% 24%,var(--glow),transparent),var(--base)}
+ body.home #arrival,.heroBackdrop{background:radial-gradient(ellipse 80% 39svh at 50% 32svh,var(--glow),transparent),var(--base)}
  .heroWord{font-size:min(47vw,34svh)}
  .heroArt img{max-width:100%}
  .intro{text-align:center;width:100%}
@@ -109,7 +109,9 @@ body #order,body.moving #order{background:#efe5d6}
  .custom button{font-size:14px}
  .count button{min-width:42px}
  .custom .get{font-size:14px}
- .dock{position:sticky;bottom:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#180e0bf7;padding:10px 5% calc(10px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0}
+ .dock{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#180e0bf7;padding:10px 5% calc(10px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0}
+ #arrival{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+ #arrival .dock.past{position:absolute}
  .customLink{display:grid;text-align:left;padding:0}
  .customLink b{font:italic 480 18px/1.2 var(--serif)}
  .customLink small{font-size:11px}
@@ -139,7 +141,7 @@ body #order,body.moving #order{background:#efe5d6}
  #mast .logo{font-size:21px}
  #mast .openbag{padding-inline:6px}
  #mast .smallmenu{padding:0 4px}
- .home #motion{right:calc(4% + 170px)}
+
 }
 @supports(animation-timeline:view()){
  @media(prefers-reduced-motion:no-preference){
@@ -173,3 +175,38 @@ body.home #cafe.show{background:radial-gradient(ellipse at 64% 36%,#9e557d,#4622
 #plan p{margin:8px 0 18px}#plan select{color:white;background:#271748;font-size:16px}
 #plan .primary{width:100%}#plan output:not(:empty){display:block;margin-top:16px;color:var(--lime)}
 @media(max-width:820px){#visit{grid-template-columns:100%}#visit h2{font-size:min(15vw,82px)}}
+.home:not(.still) #arrival .gate{position:sticky;top:0;z-index:1}
+.home:not(.still) .track{height:240svh}
+.home{overflow-anchor:none}
+.home #arrival{--drift:0px;overflow-anchor:none}
+.home #arrival .heroArt{overflow:hidden}
+.home #arrival .gate{padding-top:max(78px,9svh)}
+@media(max-width:820px){.home #arrival .custom{margin-top:64px}}
+.home #arrival .gate{overflow:clip}
+.home #arrival .visual:before{content:'';position:absolute;inset:-10%;background:radial-gradient(ellipse,#fff2,transparent 70%);pointer-events:none;z-index:-2}
+.home #arrival .heroArt img{will-change:opacity,transform}
+.home #arrival .intro{pointer-events:none}
+#motion,#menuMotion{position:static;min-width:fit-content;width:auto;background:transparent;color:inherit;border:1px solid currentColor;border-radius:30px;padding:0 16px}
+#menuMotion{margin-top:18px}
+.foodFlight{position:fixed;top:0;left:0;width:80px;height:80px;z-index:100;pointer-events:none;border-radius:50%;background:#fff7e6;box-shadow:0 8px 24px #24080e40;padding:6px}
+.foodFlight img{width:100%;height:100%;object-fit:contain}
+.foodFlight b{position:absolute;right:-6px;top:-3px;border-radius:20px;padding:3px 8px;background:var(--lime);color:#241411}
+#toast:has(button){position:fixed;top:86px;bottom:auto;left:auto;right:4%;transform:none;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;box-shadow:0 8px 25px #25102b38;font-size:14px;max-width:min(430px,94vw);line-height:1.45;color:#fff;background:#231719;pointer-events:none}
+#toast button{pointer-events:auto;background:var(--lime);border-radius:26px;color:#231719;white-space:nowrap;font-size:13px;padding:0 12px}
+@media(max-width:820px){
+ #toast:has(button){top:68px;right:3%;font-size:13px}
+ .home #arrival .visual{height:min(39svh,85vw,440px)}
+ .home #arrival .intro h1{font-size:clamp(34px,min(11vw,6svh),64px)}
+ .home #arrival .intro p{margin:7px auto}
+ .home #arrival .intro strong{font-size:min(40px,5svh)}
+}
+@media(max-height:720px) and (max-width:820px){
+ .home #arrival .intro p{display:none}
+ .home #arrival .visual{height:35svh}
+ .home #arrival .picker{margin:7px 0}
+}
+@media(max-height:480px){.home:not(.still) .track{height:0}.home:not(.still) #arrival .gate{position:relative}}
+.hint{position:absolute;bottom:19px;left:52.5%;transform:translateX(-50%);font-size:11px;font-weight:700;letter-spacing:.08em;white-space:nowrap}
+.still .hint{display:none}
+@media(max-width:820px){.hint{position:static;margin-top:10px;transform:none;opacity:.9}}
+@media(max-height:480px){.hint{display:none}}

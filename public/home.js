@@ -24,8 +24,7 @@ export function home(products,add){
  <label>Time<select name="time">${['12:30 PM','1:00 PM','6:30 PM','7:30 PM','8:00 PM','9:00 PM'].map(t=>'<option>'+t+'</option>').join('')}</select></label>
  <label>Seat preference<select name="seat"><option>Window</option><option>Garden</option><option>Dining room</option></select></label>
  <button class="primary">Preview table →</button><output aria-live="polite"></output></form></section>
- <footer>Private Demo · Fictional restaurant, AI-generated imagery and test orders only.<a href="/staff">Staff sign in</a></footer>
- <button id="motion" aria-label="Switch to stills">Ⅱ</button>`
+ <footer>Private Demo · Fictional restaurant, AI-generated imagery and test orders only.<a href="/staff">Staff sign in</a><button id="motion">Pause animations</button></footer>`
  for(const a of document.querySelectorAll('#mast a[href="/menu"]'))a.href='#menu'
  const plan=$('#plan')
  plan.onsubmit=e=>{
@@ -34,7 +33,7 @@ export function home(products,add){
   $('output').textContent=seat+' table for '+guests+' at '+time+' · Preview only'
  }
  plan.onchange=()=>{$('output').textContent=''}
- const refreshHero=feature($('#arrival'),products,add)
+ const hero=feature($('#arrival'),products,add)
  const chef=$('#story img')
  const lazy=new IntersectionObserver(entries=>{
   for(const {target,isIntersecting} of entries)if(isIntersecting){
@@ -58,15 +57,14 @@ export function home(products,add){
   }).catch(()=>{if(v===version){still=true;setMotion()}})
   document.body.classList.toggle('still',still)
   updateHero()
-  $('#motion').textContent=still?'▷':'Ⅱ'
-  $('#motion').title=still?'Enable motion':'Switch to stills'
-  $('#motion').setAttribute('aria-label',$('#motion').title)
+  $('#motion').textContent=still?'Enable animations':'Pause animations'
+  if($('#menuMotion'))$('#menuMotion').textContent=$('#motion').textContent
   kitchens.forEach(k=>k.setMode(still?'still':'live'))
  }
  $('#motion').onclick=()=>{
   const active=[...document.querySelectorAll('main section')].filter(el=>el.getBoundingClientRect().top<=80).at(-1)
   still=!still;localStorage.demoStill=still?'yes':'no';setMotion()
-  if(active&&active!==arrival){
+  if(active&&active.matches('.show')){
    const i=Number(active.querySelector('[aria-pressed=true]')?.dataset.i)||0
    const n=active.querySelectorAll('[data-i]').length
    const offset=!still&&n>1?Math.max(0,active.offsetHeight-innerHeight)*i/(n-1):0
@@ -78,8 +76,7 @@ export function home(products,add){
  const sections=[...document.querySelectorAll('main section')]
  let lastSection
  function updateHero(){
-  const drift=still?0:Math.min(42,scrollY*.09)
-  arrival.style.setProperty('--drift',drift+'px')
+  hero.scroll(still)
  }
  function update(){
   if(location.pathname!=='/')return
@@ -102,6 +99,6 @@ export function home(products,add){
  }
  window.addEventListener('scroll',update,{passive:true});update()
  window.addEventListener('leavehome',()=>{version++;lazy.disconnect();stop?.();window.removeEventListener('scroll',update);media.onchange=null;document.body.classList.remove('moving')},{once:true})
- return ()=>{refreshHero();kitchens.forEach(k=>k.refresh())}
+ return ()=>{hero.refresh();kitchens.forEach(k=>k.refresh())}
 }
 
