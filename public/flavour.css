@@ -250,7 +250,7 @@ body.home #arrival[inert] :is(.custom,.intro,.dock,.hint,.picker,.explore){visib
 .home .show.joining .pin:after{opacity:0}
 .home .show.joining .pin[inert]{pointer-events:none}
 .home .show[data-mode=live] .art{
- --pitch:min(56vw,80svh,875px);
+ --pitch:min(48vw,80svh,875px);
  transform:none;isolation:isolate
 }
 .home .show .model,.home #cafe .model{
@@ -261,14 +261,10 @@ body.home #arrival[inert] :is(.custom,.intro,.dock,.hint,.picker,.explore){visib
 }
 .home .show .zoom .model{scale:calc(1.25 * var(--travelZoom,1))}
 .home .show .product,.home .show .art canvas{
- transform:translate3d(calc(var(--lane,0)*var(--pitch,0px)),0,0) scale(calc(1 - var(--passing,0)*var(--recede,.38)))
+ transform:translate3d(calc(var(--lane,0)*var(--pitch,0px)),0,0) scale(calc(var(--remaining,1) * (1 - var(--passing,0)*var(--recede,.38))))
 }
 .home .show .product{height:66%;object-fit:contain}
 .home .show .art canvas.volume{width:calc(66% * var(--aspect,1));height:66%;left:calc(50% - 33% * var(--aspect,1))}
-.home .show[data-mode=live] .model{
- mask-image:linear-gradient(90deg,transparent,#000 4% 96%,transparent);
- mask-size:100%;mask-repeat:no-repeat
-}
 .home .show .art:before{opacity:clamp(0,calc(1 - var(--sweep)*2),1)}
 .home .show .art .floaters{
  transform:translate3d(calc(var(--pan)*16%),0,0) rotate(calc(var(--spin)*.55deg));
@@ -281,11 +277,13 @@ body.home #arrival[inert] :is(.custom,.intro,.dock,.hint,.picker,.explore){visib
 .home .show .copy h2 em{color:#fff2d9}
 .home .show .backword{translate:calc(var(--pan)*10vw) 0}
 .home .show .served .raita{opacity:clamp(0,calc(1 - var(--sweep)*3),1);translate:calc(var(--pan)*50%) 0}
+@media(min-width:761px){
+ .home .show[data-mode=live] .art{max-width:48vw}
+}
 @media(max-width:760px){
  .home .show[data-mode=live] .art{--pitch:max(86vw,min(93vw,44svh));--recede:.24}
  .home #cafe[data-mode=live] .art{--recede:.09}
  .home .show .copy h2 em{margin-left:.12em}
- .home .show[data-mode=live] .model{mask-image:none}
 }
 @media(prefers-reduced-motion:no-preference){
  @supports(animation-timeline:view()){

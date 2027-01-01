@@ -84,9 +84,17 @@ export function showcase(el,items,onAdd,trial=false,side=null){
   const edge=kitchen?entry:-exit
   const active=moving?index-v+cross+edge*.85:0
   const controls=kitchen?join>=.5:join>.5
+  const desktop=matchMedia('(min-width:761px)').matches
   const pose=(node,d)=>{
    const bend=kitchen ? .52 : .65
-   node.style.setProperty('--lane',d*(1-bend*(1-d*d)))
+   // Beyond the midpoint, roll the whole serving away within the stage.
+   const u=desktop?clamp((Math.abs(d)-.5)*2):0
+   const away=u*u*(3-2*u)
+   const lane=d*(1-bend*(1-d*d))
+   const limit=.5*(1-bend*.75)
+   const travel=u?Math.sign(d)*(limit+(.45-limit)*(1-(1-u)**3)):lane
+   node.style.setProperty('--lane',travel)
+   node.style.setProperty('--remaining',1-away)
    node.style.setProperty('--passing',Math.sin(Math.PI*d)**2)
   }
   const handoff=join>0&&join<1
