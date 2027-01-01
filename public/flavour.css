@@ -298,7 +298,7 @@ body.home #kitchen[data-mode=still] > #cafe{top:0;height:0}
 }
 @media(prefers-reduced-motion:no-preference){
  @supports(animation-timeline:view()){
-  .home.moving #grid .dish img,.home.moving .story figure,.home.moving .gallery figure,.home.moving #tray .board{
+  .home.moving #grid .dish img,.home.moving .story figure,.home.moving .gallery figure{
    animation:pass-through linear both;animation-timeline:view();animation-range:entry 0% exit 100%
   }
   @keyframes pass-through{

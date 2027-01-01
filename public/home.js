@@ -1,5 +1,6 @@
 import {feature} from './feature.js'
 import {showcase} from './showcase.js'
+import {initPolish} from './polish.js'
 export function home(products,add){
  const $=s=>document.querySelector(s)
  document.body.classList.add('home')
@@ -44,6 +45,7 @@ export function home(products,add){
  lazy.observe(chef);lazy.observe($('#visit'))
  const stage=showcase($('#kitchen'),[...products.slice(0,3),...products.slice(5,7)],add,false,products.at(-1))
  $('#kitchen').insertAdjacentHTML('beforeend','<section id="cafe" aria-label="Café"></section>')
+ const polish=initPolish()
  const media=matchMedia('(prefers-reduced-motion: reduce)')
  let still=media.matches||localStorage.demoStill==='yes'||!!navigator.connection?.saveData
  let stop,version=0
@@ -93,6 +95,7 @@ export function home(products,add){
   if(!section||section===lastSection)return
   lastSection=section
   $('#mast').dataset.chapter=section.id
+  polish.setDot(section.id)
   if(section.id==='order')$('.openbag').setAttribute('aria-current','location')
   else $('.openbag').removeAttribute('aria-current')
   const display={arrival:'More',story:'Story',kitchen:'Kitchen',cafe:'Café',gallery:'Gallery',visit:'Visit'}
@@ -109,7 +112,7 @@ export function home(products,add){
   requestAnimationFrame(()=>{scrollPending=false;update()})
  }
  window.addEventListener('scroll',scheduleUpdate,{passive:true});update()
- window.addEventListener('leavehome',()=>{window.removeEventListener("hashchange",jump);version++;lazy.disconnect();stop?.();window.removeEventListener('scroll',scheduleUpdate);media.onchange=null;document.body.classList.remove('moving')},{once:true})
+ window.addEventListener('leavehome',()=>{polish.destroy();window.removeEventListener("hashchange",jump);version++;lazy.disconnect();stop?.();window.removeEventListener('scroll',scheduleUpdate);media.onchange=null;document.body.classList.remove('moving')},{once:true})
  return ()=>{hero.refresh();stage.refresh()}
 }
 

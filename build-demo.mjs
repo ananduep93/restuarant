@@ -3,7 +3,7 @@ import {catalogue} from './public/products.js'
 // Only browser resources go to Vercel. No database, secrets, staff or order endpoints.
 import {cpSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
 mkdirSync('dist',{recursive:true})
-for(const entry of ['picks','mobile','feature.js','flavour.css','fonts','frames','venue','sun.svg','style.css','site.css','shop.css','experience.css','trial.html','trial.js','food.js','lid.js','venue.js','path.js','showcase.js','products.js','shared.js']){
+for(const entry of ['picks','mobile','feature.js','flavour.css','polish.css','polish.js','fonts','frames','venue','sun.svg','style.css','site.css','shop.css','experience.css','trial.html','trial.js','food.js','lid.js','venue.js','path.js','showcase.js','products.js','shared.js']){
  cpSync('public/'+entry,'dist/'+entry,{recursive:true})
 }
 for(const size of ['web','thumbnails'])cpSync('assets/food/'+size,'dist/food/'+size,{recursive:true})

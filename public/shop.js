@@ -27,7 +27,7 @@ export function shop(menu,connected){
  function sync(){
   sessionStorage.basket=JSON.stringify(bag.map(({id,qty,raita})=>({id,qty,raita})))
   $('.openbag b').textContent=count()
-  if($('#tray'))$('#tray').innerHTML=bag.length?`<div class="board">${bag.slice(0,5).map(l=>`<img src="${photo(lookup(l.id))}" alt="${lookup(l.id).name}">`).join('')}</div><p>${count()} items · ${money(subtotal())}</p><button class="primary">Review bag ↗</button>`:'<p>Your tray is empty.</p><a href="#menu" class="line">Explore the menu ↑</a>'
+  if($('#tray'))$('#tray').innerHTML=bag.length?`<div class="board">${bag.slice(0,5).map(l=>`<img src="${photo(lookup(l.id))}" alt="${lookup(l.id).name}">`).join('')}</div><div class="tray-bar"><p>${count()} ${count()===1?'item':'items'} · ${money(subtotal())}</p><button class="primary">Review bag ↗</button></div>`:'<p>Your tray is empty.</p><a href="#menu" class="line">Explore the menu ↑</a>'
   if($('#tray button'))$('#tray button').onclick=showBag
  }
  let confirmation=0
@@ -190,7 +190,7 @@ export function shop(menu,connected){
    }
    if(url.href!==location.href)history.replaceState({},'',url)
    const list=products.filter(p=>p!==extra&&(group==='All'||group===p.group)&&(diet==='All diets'||p.veg===(diet==='Veg'))&&(p.name+' '+p.description).toLowerCase().includes(text))
-   $('#grid').innerHTML=list.map(p=>`<article style="${theme(products.indexOf(p))}">
+   $('#grid').innerHTML=list.map((p,idx)=>`<article class="entering" style="${theme(products.indexOf(p))};--idx:${idx}">
     <button class="dish" data-item="${p.id}"><i aria-hidden="true">${themes[products.indexOf(p)][0]}</i><img loading="lazy" src="${mobile(p)}" alt="">
     <small>${p.veg?'Veg':'Non-veg'} · ${p.group}</small><span>${p.name}</span></button>
     <div><b>${money(p.price)}</b><button class="quick" aria-label="Add ${p.name}" data-add="${p.id}" ${p.available?'':'disabled'}>${p.available?'＋':'Sold out'}</button></div></article>`).join('')||'<p>No matches. Try another dish or clear the filters.</p>'
