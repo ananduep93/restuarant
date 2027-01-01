@@ -1,3 +1,4 @@
+import {themes,theme,mobile} from './feature.js'
 import {$,api,esc,openPanel,panel,sheet,notify,demo,services,people,phones,addresses,slots} from './shared.js'
 import {photo,money} from './products.js'
 
@@ -38,16 +39,20 @@ export function shop(menu,connected){
   if(same)same.qty+=qty
   else bag.splice(edit>=0?edit:bag.length,0,{id:p.id,qty,raita,note})
   sync();sheet.close()
+  const badge=$('.openbag b')
+  badge.classList.add('pulse')
+  badge.onanimationend=()=>badge.classList.remove('pulse')
   if(edit>=0){if($('#checkout'))checkout();else showBag()}
   else notify(p.name+' added · '+money(subtotal()))
  }
  function detail(p,edit=-1){
   const l=bag[edit];let qty=l?.qty||1
-  openPanel(`<img class="large" src="${photo(p,'web')}" alt=""><div class="eyebrow">${p.group} · ${p.veg?'Veg':'Non-veg'}</div><h2 id="sheet-title">${p.name}</h2>
+  openPanel(`<img class="large" src="${innerWidth<=820?mobile(p):photo(p,'web')}" alt=""><div class="eyebrow">${p.group} · ${p.veg?'Veg':'Non-veg'}</div><h2 id="sheet-title">${p.name}</h2>
   <p>${p.description}</p><p class="fine">${demo}</p>
   ${p.group==='Biriyani'?`<label class="extra"><input type="checkbox" id="extra" ${l?.raita&&extra.available?'checked':''} ${extra.available?'':'disabled'}> Extra raita · ${extra.available?'+'+money(extra.price):'Sold out'} per serving</label>`:''}
   <label>Kitchen note (test only, no personal details)<input id="note" maxlength="120" placeholder="e.g. Less spicy" value="${esc(l?.note||'')}"></label>
   <div class="buy"><div id="quantity"></div><button id="commit" class="primary"></button></div><p role="alert" id="detailError"></p>`)
+  $('.large').onerror=()=>{$('.large').onerror=null;$('.large').src=photo(p)}
   const raita=()=>!!$('#extra')?.checked
   function update(){
    $('#quantity').innerHTML=stepper(qty)
@@ -160,10 +165,11 @@ export function shop(menu,connected){
    }
    if(url.href!==location.href)history.replaceState({},'',url)
    const list=products.filter(p=>p!==extra&&(group==='All'||group===p.group)&&(diet==='All diets'||p.veg===(diet==='Veg'))&&(p.name+' '+p.description).toLowerCase().includes(text))
-   $('#grid').innerHTML=list.map(p=>`<article>
-    <button class="dish" data-item="${p.id}"><img loading="lazy" src="${photo(p)}" alt="">
+   $('#grid').innerHTML=list.map(p=>`<article style="${theme(products.indexOf(p))}">
+    <button class="dish" data-item="${p.id}"><i aria-hidden="true">${themes[products.indexOf(p)][0]}</i><img loading="lazy" src="${mobile(p)}" alt="">
     <small>${p.veg?'Veg':'Non-veg'} · ${p.group}</small><span>${p.name}</span></button>
-    <div><b>${money(p.price)}</b><button class="quick" aria-label="Add ${p.name}" data-add="${p.id}" ${p.available?'':'disabled'}>${p.available?'Add ＋':'Sold out'}</button></div></article>`).join('')||'<p>No matches. Try another dish or clear the filters.</p>'
+    <div><b>${money(p.price)}</b><button class="quick" aria-label="Add ${p.name}" data-add="${p.id}" ${p.available?'':'disabled'}>${p.available?'＋':'Sold out'}</button></div></article>`).join('')||'<p>No matches. Try another dish or clear the filters.</p>'
+   for(const img of $('#grid').querySelectorAll('img'))img.onerror=()=>{img.onerror=null;img.src=img.src.replace('/mobile/','/food/thumbnails/')}
   }
   $('.groups').onclick=e=>{if(e.target.tagName==='BUTTON'){group=e.target.textContent;draw()}}
   $('#search').oninput=draw;$('#diet').onchange=draw

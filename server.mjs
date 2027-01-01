@@ -25,7 +25,8 @@ const server=createServer(async(req,res)=>{
   const type=mime[extname(page)]
   if(!type||!/^\/(?:[a-z0-9-]+\/)*[a-z0-9-]+\.[a-z0-9]+$/.test(page))return fail(404)
   const food=/^\/food\/(web|thumbnails)\/[a-z0-9-]+\.webp$/.test(page)
-  const data=await readFile(root+(food?'assets':'public')+page)
+  let data=await readFile(root+(food?'assets':'public')+page)
+  if(page==='/index.html'&&path!=='/')data=Buffer.from(data.toString().replace(/<link rel="(?:modulepreload|preload)"[^>]*>/g,''))
   if(type.startsWith('image')||type.startsWith('font'))res.setHeader('Cache-Control','private, max-age=86400')
   res.writeHead(200,{'Content-Type':type,'Content-Length':data.length}).end(data)
  }catch(e){fail(e.code==='ENOENT'?404:500)}

@@ -72,7 +72,7 @@ footer a{text-decoration:underline}
 .welcome h1{letter-spacing:-.049em}
 #toast{pointer-events:none}
 #world{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
-.moving #arrival{background:transparent}
+
 .moving .room{perspective:100vw;opacity:calc(1 - var(--enter,0)*.96)}
 .moving .poster{transform:scale(calc(1 + var(--enter,0)*.52))}
 .moving .leaf{position:absolute;inset:0;background:url(/venue/arrival.webp) center/cover;pointer-events:none}

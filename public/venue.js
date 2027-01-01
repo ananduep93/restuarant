@@ -134,7 +134,7 @@ export function venue(fallback){
  gl.enable(gl.DEPTH_TEST);gl.clearColor(.48,.28,.14,1)
  const sections=[...document.querySelectorAll('main section')]
  const textures=[],names=['','arrival','table','chef','coffee']
- let ranges,pending=0,last=-1,released=false,ratio=Math.min(1.5,devicePixelRatio),slow=0,previousTime=0,fastest=16.67
+ let ranges,pending=0,last=-1,released=false,ratio=Math.min(innerWidth<=820?.8:1.5,devicePixelRatio),slow=0,previousTime=0,fastest=16.67
  function release(){
   if(released)return
   released=true;cancelAnimationFrame(pending)
@@ -171,7 +171,9 @@ export function venue(fallback){
    ratio=ratio>1 ? 1 : ratio>.8 ? .8 : .65;slow=0;resize();return
   }
   last=p
-  if(p>0){load(1);load(2);load(3);load(4)}
+  // Only the two product scenes reveal the background behind the page.
+  if(p<2||p>5)return
+  load(1);load(2);load(3);load(4)
   const [x,y,z,yaw,pitch]=camera(p)
   sections[5].style.setProperty('--tray',smooth(p-4))
   sections[6].style.setProperty('--turn',smooth(p-5))

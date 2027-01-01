@@ -1,3 +1,4 @@
+import {mobile} from './feature.js'
 import {money,photo} from './products.js'
 const clamp=x=>Math.max(0,Math.min(1,x))
 export function position(value){
@@ -12,7 +13,7 @@ export function showcase(el,items,onAdd,trial=false,side=null){
    ${side?'<button class="side" role="switch" aria-checked="false"></button>':''}
    <div class="buy"><strong></strong><button class="primary add">Add to bag ＋</button></div>
   </div>
-  <div class="art"><div class="orbit"></div><div class="floaters" aria-hidden="true">${(kitchen?['mint','nut','pepper','nut','mint','nut']:Array(6).fill('bean')).map((type,i)=>'<i class="'+type+' f'+i+'"></i>').join('')}</div><div class="model">${items.map((p,i)=>`<img class="product" alt="${p.name}" ${trial?'':'loading="lazy"'} ${trial?'src':'data-src'}="${photo(p,'web')}" ${i?'hidden':''}>`).join('')}<canvas hidden aria-hidden="true"></canvas><img class="frame" hidden alt=""><canvas class="volume" hidden aria-hidden="true"></canvas></div>
+  <div class="art"><div class="orbit"></div><div class="floaters" aria-hidden="true">${(kitchen?['mint','nut','pepper','nut','mint','nut']:Array(6).fill('bean')).map((type,i)=>'<i class="'+type+' f'+i+'"></i>').join('')}</div><div class="model">${items.map((p,i)=>`<img class="product" alt="${p.name}" ${trial?'':'loading="lazy"'} ${trial?'src':'data-src'}="${innerWidth<=820?mobile(p):photo(p,'web')}" ${i?'hidden':''}>`).join('')}<canvas hidden aria-hidden="true"></canvas><img class="frame" hidden alt=""><canvas class="volume" hidden aria-hidden="true"></canvas></div>
   ${side?'<img class="raita" alt="" loading="lazy" src="'+photo(side)+'">':''}
   <button class="inspect" aria-label="Zoom food" aria-expanded="false"><span>＋</span></button></div>
   <div class="choices">${items.map((p,i)=>`<button aria-label="Show ${p.name}" data-i="${i}"><img alt="" ${trial?'':'loading="lazy"'} ${trial?'src':'data-src'}="${photo(p)}"></button>`).join('')}</div>
@@ -90,7 +91,7 @@ export function showcase(el,items,onAdd,trial=false,side=null){
   el.style.setProperty('--offset',entry-exit)
   el.style.setProperty('--mx',moving?x:0)
   el.style.setProperty('--my',moving?y:0)
-  el.style.setProperty('--spin',moving?v*42+x*8:0)
+  el.style.setProperty('--spin',moving?v*14+x*4:0)
   el.style.setProperty('--shade',moving?Math.sin(v*Math.PI/2):current%2)
   volume.hidden=!(moving&&ready&&mesh&&lift===1)
   if(!volume.hidden)mesh.draw(pics[current],x*.25+shift*.25,-y*.155)
@@ -123,12 +124,7 @@ export function showcase(el,items,onAdd,trial=false,side=null){
  $('.steps button:last-child').onclick=()=>choose(current+1)
  $('.add').onclick=()=>{paint();if($('.add').disabled)return
   onAdd(items[current],1,withSide)
-  if(mode==='still')return
-  const target=document.querySelector(trial?'#bag':'.openbag').getBoundingClientRect(),src=art.getBoundingClientRect()
-  const fly=new Image();fly.src=photo(items[current]);fly.className='flying'
-  document.body.append(fly)
-  const a=src.left+src.width/2-45,b=src.top+src.height/2-45
-  fly.animate([{transform:'translate('+a+'px,'+b+'px) scale(1.5)'},{transform:'translate('+(target.left)+'px,'+(target.top-20)+'px) scale(.18) rotate(24deg)'}],{duration:600,easing:'cubic-bezier(.42,0,.58,1)'}).onfinish=()=>fly.remove()}
+ }
  async function setup(){
   const id=++seq
   if(!visible||mode==='still')return
@@ -173,10 +169,10 @@ export function showcase(el,items,onAdd,trial=false,side=null){
   visible=e.isIntersecting
   if(visible){
    el.querySelectorAll('[data-src]').forEach(img=>{
-    img.src=img.dataset.src;delete img.dataset.src
     if(img.classList.contains('product'))img.onerror=()=>{
      img.onerror=null;img.src=photo(items[pics.indexOf(img)])
     }
+    img.src=img.dataset.src;delete img.dataset.src
    })
    paint();if(!ready)setup()
   }

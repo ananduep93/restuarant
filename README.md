@@ -40,3 +40,9 @@ This self-contained build uses ES modules, native HTML controls and dialogs, loc
 Use Node 24 and npm test for the isolated service and motion unit tests. For browser checks set PLAYWRIGHT_PATH to an existing Playwright module and run node tests/check.mjs with Chrome available. Screenshots and traces are written to evidence/. The original briefs and review materials are kept locally.
 With the preview running, use `node tests/refresh.mjs` on the target monitor to sample animation callback rates in visible Chrome. Keep the window foregrounded for both passes. Hardware, first-time decoding, shader compilation and browser scheduling affect the results. Automatic Git deployments are disabled in vercel.json. The local service needs persistent storage and private authentication before any hosted rollout.
 The Vercel production build uses node build-demo.mjs to publish a static walkthrough, trial, menu and tab-local bag. Checkout, staff access and order APIs remain local. Manual production deployments use the connected GitHub commit.
+
+### Phone demo
+
+Swipe the featured image or use the thumbnails to switch dishes. Customise sweetness, ice, spice or extras where available. The price updates with quantity. The table planner is a browser-only preview with no reservations or contact details. A tiny inline WebP in the hosted homepage covers slow script startup. Mobile food images use 512-pixel WebP files, with independent thumbnails as fallbacks.
+
+Run node tests/phone.mjs with the local preview running, or set TEST_URL for the hosted walkthrough. The test simulates touch, 150 ms latency and 190 KB/s on the 390 px viewport. It blocks /mobile/ images on the 320 px viewport to test fallback loading. These are browser simulations.
