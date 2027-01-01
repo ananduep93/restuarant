@@ -43,7 +43,7 @@ body.home #arrival,.heroBackdrop{background:radial-gradient(ellipse 65% 64svh at
 .count{border-radius:30px;font-size:14px}
 .count button{min-width:32px;font-size:18px}
 .dock{display:none}
-#menu,.moving #menu{background:var(--paper)}
+#menu,.moving #menu{background:var(--paper);overflow-x:clip}
 #menu h2,#order h2,.story h2,#gallery h2,#visit h2{letter-spacing:-.035em}
 #grid{gap:20px}
 #grid article{isolation:isolate;overflow:hidden;border:0;border-radius:22px;padding:0 clamp(18px,2vw,36px) 22px;color:white;background:radial-gradient(ellipse at 50% 39%,var(--glow),transparent 68%),var(--base)}
