@@ -12,7 +12,7 @@ void main(){
  gl_Position=vec4(pos,-.65*P.z,1.);
 }`
 const fragment = `#version 300 es
-precision highp float;
+precision mediump float;
 in vec3 N,P;
 out vec4 color;
 void main(){
@@ -29,7 +29,7 @@ void main(){
  color=vec4(col,1.);
 }`
 export function createLid(canvas){
- const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true})
+ const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:false})
  if(!gl) throw Error('No WebGL 2')
  const program=gl.createProgram()
  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
@@ -40,7 +40,7 @@ export function createLid(canvas){
  gl.linkProgram(program)
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Lid shader failed')
  gl.useProgram(program)
- const vertices=[],steps=112
+ const vertices=[],steps=72
  for(let j=1;j<profile.length;j++){
   const [r,h]=profile[j-1],[R,H]=profile[j]
   for(let i=0;i<steps;i++){

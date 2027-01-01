@@ -5,6 +5,8 @@
 body #kitchen.show{background:linear-gradient(115deg,#fff0cbf7 10%,#ffdf91de 55%,#ee982beb)}
 body #cafe.show{background:linear-gradient(115deg,#ffe6c4fa,#e4ac76ed 54%,#8d4425ed)}
 .show .pin:before{content:'';position:absolute;inset:0;opacity:var(--shade);background:linear-gradient(105deg,#ffefd7,#ffb277 57%,#ce5736)}
+.show[data-mode=live] .pin{contain:layout style}
+.show[data-mode=live] .pin:before{will-change:opacity}
 #cafe .pin:before{background:linear-gradient(105deg,#fff0da,#d99261 58%,#592813)}
 #cafe .art:after{
  pointer-events:none;width:90%;height:90%;border-radius:47% 53% 59% 41% / 60% 45% 55% 40%;
@@ -26,7 +28,7 @@ body #cafe.show{background:linear-gradient(115deg,#ffe6c4fa,#e4ac76ed 54%,#8d442
 .art>*:not(button){pointer-events:none}
 .art .orbit{border-color:#fff7d88c;transform:rotate(calc(var(--spin)*1deg))}
 .art .orbit:before,.art .orbit:after{display:none}
-.show[data-mode=live] .art,.show[data-mode=live] .model,.show[data-mode=live] .floaters{will-change:transform}
+.show[data-mode=live] .art,.show[data-mode=live] .model,.show[data-mode=live] .floaters,.show[data-mode=live] .product,.show[data-mode=live] .art canvas{will-change:transform}
 .art .model,.floaters{position:absolute;inset:0}
 .model{transform:translate(calc(var(--mx)*10px),calc(var(--my)*10px - var(--toss)*3%)) scale(calc(1 - var(--toss)*.08));transition:scale .45s cubic-bezier(.2,.9,.2,1)}
 .zoom .model{scale:1.25}
@@ -35,7 +37,7 @@ body #cafe.show{background:linear-gradient(115deg,#ffe6c4fa,#e4ac76ed 54%,#8d442
 .zoom .inspect{cursor:zoom-out}
 .floaters{transform:rotate(calc(var(--spin)*.45deg)) scale(calc(1 + var(--toss)*.21));transition:scale .4s}
 .zoom .floaters{scale:1.15}
-.floaters i{position:absolute;aspect-ratio:1;width:12%;background:var(--spices,none) 0 0/200% 200%;filter:drop-shadow(0 9px 7px #5323003b);transform:translate(calc(var(--mx)*var(--depth)),calc(var(--my)*var(--depth))) rotate(calc(var(--spin)*-1.8deg + var(--r)))}
+.floaters i{position:absolute;aspect-ratio:1;width:12%;background:var(--spices,none) 0 0/200% 200%;transform:translate(calc(var(--mx)*var(--depth)),calc(var(--my)*var(--depth))) rotate(calc(var(--spin)*-1.8deg + var(--r)))}
 .trial,.show[data-ready=yes]{--spices:url(/venue/spices.webp)}
 .floaters .nut{background-position:100% 0}.floaters .bean{background-position:0 100%}.floaters .pepper{background-position:100% 100%}
 .floaters .f0{top:13%;left:10%;--depth:-30px;--r:-30deg;width:15%}

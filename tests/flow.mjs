@@ -23,12 +23,14 @@ try{
   await p.waitForSelector('#grid article')
   const sample=async(id,f)=>{
    await p.evaluate(([id,f])=>{
-    const el=document.getElementById(id)
+    const el=document.getElementById('kitchen')
+    if(id==='cafe')f=(3+f)/4
+    else if(f>0)f/=2
     const h=el.querySelector('.pin').offsetHeight
     const delta=f<0?f*h:f*(el.offsetHeight-h)
     scrollTo({top:el.getBoundingClientRect().top+scrollY+delta,behavior:'instant'})
    },[id,f])
-   await p.waitForSelector('#'+id+'[data-ready=yes]',{state:'attached'})
+   await p.waitForSelector('#kitchen[data-ready=yes]',{state:'attached'})
    await p.evaluate(async()=>{for(let i=0;i<5;i++)await new Promise(requestAnimationFrame)})
    return p.evaluate(()=>{
     const boxes=[...document.querySelectorAll('.show .product,.show canvas.volume')].filter(img=>!img.hidden&&img.style.visibility!=='hidden').map(img=>{

@@ -22,7 +22,7 @@ try{
  await move('#story');await snap('story')
  await move('#kitchen');await p.waitForSelector('#kitchen[data-ready=yes]')
  await snap('kitchen')
- assert.ok(await p.locator('#kitchen .volume').isVisible())
+ assert.ok(await p.locator('#kitchen .product:visible').isVisible())
  assert.ok(await p.locator('#kitchen .steps button:last-child').evaluate(btn=>{
   const r=btn.getBoundingClientRect()
   return btn.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))

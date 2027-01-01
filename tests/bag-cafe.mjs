@@ -20,12 +20,12 @@ try{
   await press('.close')
   for(const progress of [0,1,0]){
    await p.evaluate(t=>{
-    const c=document.querySelector('#cafe')
-    scrollTo({top:c.getBoundingClientRect().top+scrollY+t*(c.offsetHeight-c.querySelector('.pin').offsetHeight),behavior:'instant'})
+    const c=document.querySelector('#kitchen')
+    scrollTo({top:c.getBoundingClientRect().top+scrollY+(3+t)/4*(c.offsetHeight-c.querySelector('.pin').offsetHeight),behavior:'instant'})
    },progress)
    const drink=progress?'cold-mocha':'iced-latte'
-   await p.waitForSelector('#cafe[data-ready=yes][data-active="'+drink+'"] .product:visible')
-   const box=await p.locator('#cafe .art').boundingBox()
+   await p.waitForSelector('#kitchen[data-ready=yes][data-active="'+drink+'"] .product:visible')
+   const box=await p.locator('#kitchen .art').boundingBox()
    const x=Math.round(box.x+box.width/2), y=Math.round(box.y+box.height/2)
    const client=await p.context().newCDPSession(p)
    const touch=(type,dx)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:dx==null?[]:[{x:x+dx,y}]})
@@ -33,8 +33,8 @@ try{
    else await p.mouse.move(x-36,y+16)
    await p.waitForTimeout(180)
    await p.screenshot({path:'evidence/'+drink+width+'.png'})
-   assert.equal(await p.locator('#cafe .volume:visible').count(),0)
-   assert.ok(await p.locator('#cafe .product:visible').first().evaluate(img=>img.naturalWidth>100))
+   assert.equal(await p.locator('#kitchen .volume:visible').count(),0)
+   assert.ok(await p.locator('#kitchen .product:visible').first().evaluate(img=>img.naturalWidth>100))
    if(phone)await touch('touchEnd')
    else await p.mouse.move(10,10)
    await client.detach()

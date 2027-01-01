@@ -171,8 +171,8 @@ export function venue(fallback){
    ratio=ratio>1 ? 1 : ratio>.8 ? .8 : .65;slow=0;resize();return
   }
   last=p
-  // Only the two product scenes reveal the background behind the page.
-  if(p<2||p>5)return
+  // #kitchen and #cafe have opaque backgrounds; skip hidden full-screen WebGL draws over them.
+  if(p<2||p>5||(p>=3&&p<=4))return
   load(1);load(2);load(3);load(4)
   const [x,y,z,yaw,pitch]=camera(p)
   sections[5].style.setProperty('--tray',smooth(p-4))

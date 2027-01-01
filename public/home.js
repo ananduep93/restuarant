@@ -13,7 +13,6 @@ export function home(products,add){
   <a class="line" href="#kitchen">Lift the lid　↓</a></div></div>
  </section>
  <section id="kitchen" class="show" aria-label="The kitchen"></section>
- <section id="cafe" class="show" aria-label="The café"></section>
  <section id="order" class="wrap"><div class="eyebrow">Your order</div><h2>On your <em>tray</em></h2><div id="tray"></div></section>
  <section id="gallery" class="wrap"><div class="eyebrow">Gallery</div><h2>Inside <em>Demo</em></h2>
  <div class="gallery">${[['table','The window table'],['chef','A slow morning in the kitchen'],['coffee','The afternoon pour']].map(([file,title])=>`<figure><img loading="lazy" alt="${title}" src="/venue/${file}.webp"><figcaption>${title}</figcaption></figure>`).join('')}</div></section>
@@ -43,7 +42,8 @@ export function home(products,add){
   }
  },{rootMargin:'450px'})
  lazy.observe(chef);lazy.observe($('#visit'))
- const kitchens=[showcase($('#kitchen'),products.slice(0,3),add,false,products.at(-1)),showcase($('#cafe'),products.slice(5,7),add)]
+ const stage=showcase($('#kitchen'),[...products.slice(0,3),...products.slice(5,7)],add,false,products.at(-1))
+ $('#kitchen').insertAdjacentHTML('beforeend','<section id="cafe" aria-label="Café"></section>')
  const media=matchMedia('(prefers-reduced-motion: reduce)')
  let still=media.matches||localStorage.demoStill==='yes'||!!navigator.connection?.saveData
  let stop,version=0
@@ -59,10 +59,10 @@ export function home(products,add){
   updateHero()
   $('#motion').textContent=still?'Enable animations':'Pause animations'
   if($('#menuMotion'))$('#menuMotion').textContent=$('#motion').textContent
-  kitchens.forEach(k=>k.setMode(still?'still':'live'))
+  stage.setMode(still?'still':'live')
  }
  $('#motion').onclick=()=>{
-  const active=[...document.querySelectorAll('main section')].filter(el=>el.getBoundingClientRect().top<=80).at(-1)
+  const active=[...document.querySelectorAll('main > section')].filter(el=>el.getBoundingClientRect().top<=80).at(-1)
   still=!still;localStorage.demoStill=still?'yes':'no';setMotion()
   if(active&&active.matches('.show')){
    const i=Number(active.querySelector('[aria-pressed=true]')?.dataset.i)||0
@@ -73,6 +73,11 @@ export function home(products,add){
  }
  media.onchange=()=>{still=media.matches;setMotion()}
  setMotion()
+ function jump(){
+  if(still&&['#kitchen','#cafe'].includes(location.hash))stage.choose(location.hash==='#cafe'?3:0)
+ }
+ jump()
+ window.addEventListener('hashchange',jump)
  const sections=[...document.querySelectorAll('main section')]
  let lastSection
  function updateHero(){
@@ -97,8 +102,14 @@ export function home(products,add){
    else a.removeAttribute('aria-current')
   })
  }
- window.addEventListener('scroll',update,{passive:true});update()
- window.addEventListener('leavehome',()=>{version++;lazy.disconnect();stop?.();window.removeEventListener('scroll',update);media.onchange=null;document.body.classList.remove('moving')},{once:true})
- return ()=>{hero.refresh();kitchens.forEach(k=>k.refresh())}
+ let scrollPending=false
+ function scheduleUpdate(){
+  if(scrollPending)return
+  scrollPending=true
+  requestAnimationFrame(()=>{scrollPending=false;update()})
+ }
+ window.addEventListener('scroll',scheduleUpdate,{passive:true});update()
+ window.addEventListener('leavehome',()=>{window.removeEventListener("hashchange",jump);version++;lazy.disconnect();stop?.();window.removeEventListener('scroll',scheduleUpdate);media.onchange=null;document.body.classList.remove('moving')},{once:true})
+ return ()=>{hero.refresh();stage.refresh()}
 }
 
