@@ -32,6 +32,8 @@ export function relief(canvas,bowl){
   gl.attachShader(program,sh);gl.deleteShader(sh)
  }
  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null
+ // Reopening a resized canvas reuses its context and the previous viewport.
+ gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight)
  gl.useProgram(program)
  const grid=[],n=48
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
@@ -46,6 +48,7 @@ export function relief(canvas,bowl){
  const pose=gl.getUniformLocation(program,'pose')
  gl.bindTexture(gl.TEXTURE_2D,tex)
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+ for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
  let source,lastX,lastY
  return {draw(img,x,y){
   if(source===img&&x===lastX&&y===lastY)return
