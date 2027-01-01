@@ -16,21 +16,37 @@ export function theme(i){
  return '--base:'+base+';--glow:'+glow
 }
 export const mobile=p=>'/mobile/'+p.id+'.webp'
-export function feature(root,products,add){
- const picks=[5,4,3,0,6,8]
- const $=s=>root.querySelector(s)
- root.innerHTML=`<div class="gate">
+const picks=[5,4,3,0,6,8]
+export function heroMarkup(products,preview='/picks/iced-latte.webp'){
+ return `<div class="gate">
  <div class="intro" aria-live="polite"><small></small><h1></h1><h3></h3><p></p><div class="tags"></div><strong></strong></div>
  <div class="visual"><div class="heroWord" aria-hidden="true"></div>
- <button class="heroArt" aria-label="Next featured item"><img draggable="false" src="/picks/iced-latte.webp" alt=""></button></div>
+ <button class="heroArt" aria-label="Next featured item"><img draggable="false" src="${preview}" alt="Iced Latte"></button></div>
  <div class="picker"><button aria-label="Previous feature">‹</button>${picks.map((id,i)=>'<button data-pick="'+i+'" aria-label="Show '+products[id].name+'"><img alt="" src="'+('/picks/'+products[id].id+'.webp')+'"></button>').join('')}<button aria-label="Next feature">›</button></div>
  <small class="hint">Swipe or scroll to explore ↓</small>
  <div class="custom" id="custom"><h2>Make it yours</h2><div class="options"></div>
  <div class="purchase"><div class="count"><button aria-label="Decrease servings">−</button><b></b><button aria-label="Increase servings">+</button></div><button class="get"></button></div></div>
  <a href="#menu" class="explore">Explore menu　↓</a></div>
  <div class="track" aria-hidden="true"></div><div class="dock"><button class="customLink"><b></b><small>Customise ↑</small></button><button class="get"></button></div>`
+}
+
+export function feature(root,products,add){
+ const $=s=>root.querySelector(s)
+ if(!$('.gate')){root.innerHTML=heroMarkup(products);root.classList.add('opening')}
+ const reduce=()=>document.body.classList.contains('still')||matchMedia('(prefers-reduced-motion:reduce)').matches||localStorage.demoStill==='yes'||navigator.connection?.saveData
+ const opening=!location.hash&&!scrollY&&!reduce()
+ if(opening)root.classList.add('introduce')
+ root.removeAttribute('inert')
+ const finishOpening=()=>root.classList.remove('introduce','opening')
+ if(!opening)finishOpening()
+ else{
+  root.addEventListener('pointerdown',finishOpening,{once:true,passive:true})
+  root.addEventListener('keydown',finishOpening,{once:true})
+  setTimeout(finishOpening,1050)
+ }
  let index=0,qty=1,side=false,choices={},request=0
  const item=()=>products[picks[index]],extra=products.at(-1)
+ root.querySelectorAll('.picker button').forEach((b,i)=>b.style.setProperty('--order',i))
  const picksButtons=[...root.querySelectorAll('[data-pick]')]
  function totals(){
   const p=item()
@@ -100,22 +116,27 @@ export function feature(root,products,add){
  }
  const track=$('.track'),dock=$('.dock')
  let step=0,offset=0,last=-1,customising=false,scene=null
- let timer,frame
+ let timer,frame,goal=0,lastFrame=0
  function stopSettle(){
   clearTimeout(timer)
   cancelAnimationFrame(frame)
+  frame=0;lastFrame=0
  }
- // Let the two layers resolve to a single dish when the user lifts a finger.
- function settle(){
-  if(!root.isConnected||!scene)return
-  const start=performance.now(),from=step,to=Math.round(step)
-  function tick(time){
-   const t=Math.min(1,Math.max(0,(time-start)/210))
-   step=from+(to-from)*(1-(1-t)**3)
-   scrub(step)
-   if(t<1)frame=requestAnimationFrame(tick)
-  }
-  frame=requestAnimationFrame(tick)
+ // Follow native scrolling on one timeline. Never start a second tween on reversal.
+ function follow(time){
+  frame=0
+  if(!root.isConnected)return
+  const dt=lastFrame?Math.min(48,time-lastFrame):16
+  lastFrame=time
+  const distance=goal-step
+  step=Math.abs(distance)<.003?goal:step+distance*(1-Math.exp(-dt/44))
+  scrub(step)
+  if(step!==goal)frame=requestAnimationFrame(follow)
+  else lastFrame=0
+ }
+ function aim(value){
+  goal=value
+  if(!frame)frame=requestAnimationFrame(follow)
  }
  function clearScene(){
   if(!scene)return
@@ -129,8 +150,7 @@ export function feature(root,products,add){
  }
  function scrub(value){
   const n=Math.min(picks.length-2,Math.floor(value)),a=wrap(n+offset),b=wrap(a+1)
-  const u=Math.max(0,Math.min(1,(value-n-.12)/.76))
-  const t=u*u*(3-2*u)
+  const t=Math.max(0,Math.min(1,(value-n-.055)/.89))
   const active=t<.5?a:b
   if(!scene||scene.a!==a){
    if(t===0&&index===a&&!scene&&target===a)return
@@ -169,24 +189,31 @@ export function feature(root,products,add){
   layer.style.opacity=active===a?t:1-t
   images.forEach((img,j)=>{
    const d=j-t
-   img.style.transform='translate3d(0,'+(d*34)+'%,0) scale('+(1-Math.abs(d)*.14)+')'
-   img.style.opacity=1-Math.abs(d)
+   img.style.transform='translate3d('+(d*100)+'%,0,0)'
   })
   const d=active===a?-t:1-t
-  $('.intro').style.transform='translateY('+(d*32)+'px)'
-  $('.intro').style.opacity=1-Math.abs(d)*1.4
+  $('.intro').style.transform='translateX('+(d*42)+'px)'
+  $('.intro').style.opacity=1-Math.abs(d)*.64
   $('.heroWord').style.transform='translateX('+(d*24)+'%) scaleX(.78)'
   if(t===0||t===1)clearScene()
  }
  function scroll(still){
+  if(scrollY>1||still)finishOpening()
   dock.classList.toggle('past',scrollY+innerHeight>=root.offsetHeight)
   const span=track.offsetHeight
   if(still||!span){
+   $('.visual').style.translate=''
    stopSettle()
    if(scene){request++;clearScene();target=index}
    step=0;last=-1;offset=index
    return
   }
+  if(scrollY>root.offsetHeight){
+   stopSettle()
+   last=-1
+   return
+  }
+  $('.visual').style.translate=(-Math.min(1,Math.max(0,(scrollY-span)/innerHeight))*48)+'% 0'
   const y=Math.max(0,Math.min(span,scrollY))
   if(customising){
    if(y===span)return
@@ -196,13 +223,13 @@ export function feature(root,products,add){
   }
   if(y===last)return
   last=y
-  stopSettle()
-  step=y/span*(picks.length-1)
-  if(step===0&&offset===0&&index===0&&!scene)return
-  scrub(step)
-  if(y>0&&y<span)timer=setTimeout(settle,180)
+  clearTimeout(timer)
+  const value=y/span*(picks.length-1)
+  if(value===0&&index===offset&&!scene&&step===0)return
+  aim(value)
+  if(y>0&&y<span)timer=setTimeout(()=>aim(Math.round(value)),180)
  }
- function swap(img,dir){
+ function swap(img,dir,pull){
   const previous=art.firstElementChild
   root.querySelector('.heroBackdrop')?.remove()
   for(const node of art.children)node.getAnimations().forEach(a=>a.cancel())
@@ -214,10 +241,12 @@ export function feature(root,products,add){
   root.prepend(layer)
   previous.alt=''
   art.append(previous)
-  const timing={duration:360,easing:'cubic-bezier(.25,.7,.3,1)',fill:'both'}
+  const timing={duration:480-180*pull,easing:'cubic-bezier(.24,.68,.24,1)',fill:'both'}
   const fade=layer.animate([{opacity:1},{opacity:0}],timing)
-  const exit=previous.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX('+(-dir*6)+'%)'}],timing)
-  const enter=img.animate([{opacity:0,transform:'translateX('+(dir*6)+'%)'},{opacity:1,transform:'none'}],timing)
+  const exit=previous.animate([{transform:'translateX('+(-dir*pull*100)+'%)'},{transform:'translateX('+(-dir*100)+'%)'}],timing)
+  const enter=img.animate([{transform:'translateX('+(dir*(1-pull)*100)+'%)'},{transform:'translateX(0)'}],timing)
+  $('.heroWord').animate([{translate:(dir*32)+'px 0'},{translate:'0 0'}],{...timing,fill:'none'})
+  $('.intro').animate([{translate:(dir*16)+'px 0'},{translate:'0 0'}],{...timing,fill:'none'})
   fade.onfinish=()=>{
    layer.remove()
    if(art.firstElementChild===img&&art.lastElementChild===previous){
@@ -226,20 +255,30 @@ export function feature(root,products,add){
    }
   }
  }
- async function select(next){
+ async function select(next,pull=0){
   stopSettle()
   const i=wrap(next),token=++request
   clearScene()
-  offset=wrap(i-Math.round(step))
+  step=Math.round(step)
+  offset=wrap(i-step)
   target=i
   const img=await prepare(i,'high')
   if(token!==request||!root.isConnected)return
   if(!img){target=index;return}
   img.alt=products[picks[i]].name
-  if(i===index)art.replaceChildren(img)
+  if(i===index){
+   const preview=art.firstElementChild
+   art.replaceChildren(img)
+   if(token===1&&opening&&preview!==img){
+    preview.alt=''
+    art.append(preview)
+    const blend=preview.animate([{opacity:1},{opacity:0}],{duration:190,easing:'ease-out'})
+    blend.onfinish=()=>preview.remove()
+   }
+  }
   else{
    const delta=wrap(i-index)
-   swap(img,delta<=picks.length/2?1:-1)
+   swap(img,delta<=picks.length/2?1:-1,pull)
    index=i
    render()
   }
@@ -281,14 +320,55 @@ export function feature(root,products,add){
  }
  const art=$('.heroArt')
  let drag,swiped=false
- art.onpointerdown=e=>{drag=[e.clientX,e.clientY];swiped=false;art.setPointerCapture(e.pointerId)}
- art.onpointerup=e=>{
+ art.onpointerdown=e=>{
+  if(!e.isPrimary)return
+  drag={x:e.clientX,y:e.clientY,width:art.clientWidth,pull:0}
+  swiped=false
+  art.setPointerCapture(e.pointerId)
+ }
+ function resetDrag(){
   if(!drag)return
-  const dx=e.clientX-drag[0]
-  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(e.clientY-drag[1])){swiped=true;select(target-Math.sign(dx))}
+  drag.other?.remove()
+  if(drag.current)drag.current.style.translate=''
   drag=null
  }
- art.onpointercancel=()=>{drag=null}
+ art.onpointermove=e=>{
+  if(!drag||!e.isPrimary||reduce())return
+  const dx=e.clientX-drag.x
+  if(Math.abs(dx)<7||Math.abs(dx)<Math.abs(e.clientY-drag.y))return
+  const dir=-Math.sign(dx)
+  if(!drag.current){
+   stopSettle()
+   clearScene()
+   if(art.childElementCount!==1||target!==index)return
+   drag.current=art.firstElementChild
+  }
+  drag.pull=Math.min(.76,Math.abs(dx)/drag.width)
+  drag.current.style.translate=(-dir*drag.pull*100)+'% 0'
+  if(drag.dir!==dir){
+   drag.dir=dir
+   drag.other?.remove()
+   const gesture=drag
+   prepare(wrap(index+dir),'high').then(img=>{
+    if(!img||drag!==gesture||drag.dir!==dir)return
+    drag.other=img.cloneNode()
+    drag.other.alt=''
+    drag.other.style.translate=(dir*(1-drag.pull)*100)+'% 0'
+    art.append(drag.other)
+   })
+  }else if(drag.other)drag.other.style.translate=(dir*(1-drag.pull)*100)+'% 0'
+ }
+ art.onpointerup=e=>{
+  if(!drag)return
+  const {x,y,pull,dir}=drag
+  const dx=e.clientX-x
+  resetDrag()
+  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(e.clientY-y)){
+   swiped=true
+   select(target-Math.sign(dx),dir===-Math.sign(dx)?pull:0)
+  }
+ }
+ art.onpointercancel=resetDrag
  art.onclick=e=>{if(!swiped||e.detail===0)select(target+1);swiped=false}
  render()
  select(0)

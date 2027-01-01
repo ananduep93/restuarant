@@ -13,7 +13,7 @@ export function showcase(el,items,onAdd,trial=false,side=null){
    ${side?'<button class="side" role="switch" aria-checked="false"></button>':''}
    <div class="buy"><strong></strong><button class="primary add">Add to bag ＋</button></div>
   </div>
-  <div class="art"><div class="orbit"></div><div class="floaters" aria-hidden="true">${(kitchen?['mint','nut','pepper','nut','mint','nut']:Array(6).fill('bean')).map((type,i)=>'<i class="'+type+' f'+i+'"></i>').join('')}</div><div class="model">${items.map((p,i)=>`<img class="product" alt="${p.name}" ${trial?'':'loading="lazy"'} ${trial?'src':'data-src'}="${innerWidth<=820?mobile(p):photo(p,'web')}" ${i?'hidden':''}>`).join('')}<canvas hidden aria-hidden="true"></canvas><img class="frame" hidden alt=""><canvas class="volume" hidden aria-hidden="true"></canvas></div>
+  <div class="art"><div class="orbit"></div><div class="floaters" aria-hidden="true">${(kitchen?['mint','nut','pepper','nut','mint','nut']:Array(6).fill('bean')).map((type,i)=>'<i class="'+type+' f'+i+'"></i>').join('')}</div><div class="model">${items.map((p,i)=>`<img class="product" alt="${p.name}" ${trial?'':'loading="lazy"'} ${trial?'src':'data-src'}="${innerWidth<=820?mobile(p):p.id==='iced-latte'?'/venue/latte.webp':photo(p,'web')}" ${i?'hidden':''}>`).join('')}<canvas hidden aria-hidden="true"></canvas><img class="frame" hidden alt=""><canvas class="volume" hidden aria-hidden="true"></canvas></div>
   ${side?'<img class="raita" alt="" loading="lazy" src="'+photo(side)+'">':''}
   <button class="inspect" aria-label="Zoom food" aria-expanded="false"><span>＋</span></button></div>
   <div class="choices">${items.map((p,i)=>`<button aria-label="Show ${p.name}" data-i="${i}"><img alt="" ${trial?'':'loading="lazy"'} ${trial?'src':'data-src'}="${photo(p)}"></button>`).join('')}</div>
@@ -70,21 +70,63 @@ export function showcase(el,items,onAdd,trial=false,side=null){
   $('.copy p').textContent=p.description
   price()
   $('.backword').textContent=['Malabar','Dum','Prawn','Latte','Mocha'][kitchen?i:i+3]
-  if(mode==='live'&&visible&&ready) $('.copy h2').animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:350})
+  if(trial&&mode==='live'&&visible&&ready) $('.copy h2').animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:350})
   $('.steps span').textContent='0'+(i+1)+' / 0'+items.length
   pics.forEach((img,j)=>{img.hidden=j!==i;buttons[j].setAttribute('aria-pressed',j===i)})
   $('.add').setAttribute('aria-label',p.available?'Add '+p.name+' to bag':p.name+' sold out')
   $('.add').textContent=p.available?'Add to bag ＋':'Sold out'
  }
+ // Use the same horizontal rail for dish changes and the kitchen-to-café handoff.
+ // Keep the trial's live and rendered lid comparison independent.
+ function travel(moving,v,index,entry,exit,height){
+  const join=moving&&(kitchen?exit:entry)||0
+  const cross=kitchen?-join:join
+  const edge=kitchen?entry:-exit
+  const active=moving?index-v+cross+edge*.85:0
+  const controls=kitchen?join>=.5:join>.5
+  const pose=(node,d)=>{
+   const bend=kitchen ? .52 : .65
+   node.style.setProperty('--lane',d*(1-bend*(1-d*d)))
+   node.style.setProperty('--passing',Math.sin(Math.PI*d)**2)
+  }
+  const handoff=join>0&&join<1
+  pin.style.transform=handoff?'translate3d(0,'+(-cross*height)+'px,0)':''
+  el.classList.toggle('joining',join>0)
+  el.style.setProperty('--join',join)
+  el.style.setProperty('--caption',controls?0:1)
+  el.style.setProperty('--pan',active)
+  el.style.setProperty('--sweep',Math.abs(active))
+  el.style.setProperty('--mid',Math.sin(Math.PI*active)**2)
+  el.style.setProperty('--travelZoom',1-.2*clamp(Math.abs(active)*3))
+  for(let j=0;j<pics.length;j++){
+   const img=pics[j],d=j-index+active
+   const hide=j!==index&&(!moving||Math.abs(d)>=1)
+   if(img.hidden!==hide)img.hidden=hide
+   if(hide)continue
+   if(j!==index)img.style.visibility='visible'
+   if(img.getAttribute('aria-hidden')!==String(j!==index))img.setAttribute('aria-hidden',j!==index)
+   pose(img,d)
+  }
+  pose(volume,active)
+  pose(canvas,active)
+  const p=pics[index]
+  const aspect=p.naturalHeight?p.naturalWidth/p.naturalHeight:1
+  volume.style.setProperty('--aspect',Math.min(1,aspect))
+  if(pin.inert!==controls)pin.inert=controls
+ }
  function paint(){
   if(!visible)return
   const box=el.getBoundingClientRect(), range=box.height-pin.offsetHeight
   const v=mode==='still'||range<=1?Math.max(0,current):clamp(-box.top/Math.max(1,range))*(items.length-1)
-  const {index,lift}=position(v)
+  const {index,lift:trialLift}=position(v)
   if(index!==current)select(index)
   const moving=mode==='live', shift=moving?v-index:0
-  const entry=moving?clamp(box.top/innerHeight):0
-  const exit=moving?clamp(1-box.bottom/innerHeight):0
+  const height=pin.offsetHeight
+  const entry=moving?clamp(box.top/height):0
+  const exit=moving?clamp(1-box.bottom/height):0
+  const travelling=moving&&!trial
+  const lift=trial?trialLift:kitchen?1-clamp((entry-.04)/.64):1
+  if(!trial)travel(travelling,v,index,entry,exit,height)
   const progress=moving?v/(items.length-1):0
   el.style.setProperty('--progress',progress)
   el.style.setProperty('--toss',moving?1-lift:0)
@@ -94,10 +136,16 @@ export function showcase(el,items,onAdd,trial=false,side=null){
   el.style.setProperty('--spin',moving?v*14+x*4:0)
   el.style.setProperty('--shade',moving?Math.sin(v*Math.PI/2):current%2)
   volume.hidden=!(moving&&ready&&mesh&&lift===1)
-  if(!volume.hidden)mesh.draw(pics[current],x*.25+shift*.25,-y*.155)
-  const closed=lift<.85&&ready&&mode!=='still'
+  if(!volume.hidden)mesh.draw(pics[current],x*.25+(trial?shift*.25:0),-y*.155)
+  const closed=trial&&lift<.85&&ready&&mode!=='still'
   canvas.hidden=!(kitchen&&mode==='live'&&lid&&lift<1&&ready)
-  if(!canvas.hidden)lid.draw(lift)
+  if(!canvas.hidden){
+   if(!trial){
+    canvas.style.translate=12*lift+'% '+(-64*lift)+'%'
+    canvas.style.opacity=clamp((.93-lift)*3)
+   }
+   lid.draw(trial?lift:lift*.15)
+  }
   frame.hidden=!(mode==='frames'&&ready&&lift<1)
   if(!frame.hidden){
    const id=Math.floor(v)*21+Math.round((v%1-.25)*40)
@@ -143,7 +191,7 @@ export function showcase(el,items,onAdd,trial=false,side=null){
    if(mode==='live'&&!mesh){
     const {relief}=await import('./food.js')
     if(id!==seq)return
-    volume.width=volume.height=Math.min(960,Math.max(420,Math.round(art.offsetWidth)))
+    volume.width=volume.height=Math.min(1024,Math.max(480,Math.round(art.offsetWidth*Math.min(1.5,devicePixelRatio))))
     mesh=relief(volume,kitchen)
     volume.onwebglcontextlost=()=>{mesh=null;paint()}
    }
@@ -181,7 +229,7 @@ export function showcase(el,items,onAdd,trial=false,side=null){
    if(visible||mode==='still')return
    mesh?.dispose();mesh=null;lid?.dispose();lid=null;ready=false;seq++
   },8000)
- },{rootMargin:'40% 0px'});observer.observe(el)
+ },{rootMargin:'85% 0px'});observer.observe(el)
   window.addEventListener('leavehome',()=>{clearTimeout(releaseTimer);seq++;visible=false;observer.disconnect();mesh?.dispose();lid?.dispose();window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule)},{once:true})
  }
  return {setMode,refresh(){select(current);paint()}}

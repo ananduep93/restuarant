@@ -3,8 +3,8 @@ import {showcase} from './showcase.js'
 export function home(products,add){
  const $=s=>document.querySelector(s)
  document.body.classList.add('home')
- $('#main').innerHTML=`
- <section id="arrival" aria-label="Featured dishes"></section>
+ if(!$('#arrival'))$('#main').innerHTML='<section id="arrival" aria-label="Featured dishes"></section>'
+ $('#main').insertAdjacentHTML('beforeend',`
  <section id="menu" class="wrap"><div class="eyebrow">The menu</div><h2>Ten favourites.<br><em>Pick yours.</em></h2><div id="catalog"></div></section>
  <section id="story"><div class="wrap story">
   <figure><img data-src="/venue/chef.webp" alt="A cook opening a handi in the kitchen"></figure>
@@ -24,7 +24,7 @@ export function home(products,add){
  <label>Time<select name="time">${['12:30 PM','1:00 PM','6:30 PM','7:30 PM','8:00 PM','9:00 PM'].map(t=>'<option>'+t+'</option>').join('')}</select></label>
  <label>Seat preference<select name="seat"><option>Window</option><option>Garden</option><option>Dining room</option></select></label>
  <button class="primary">Preview table →</button><output aria-live="polite"></output></form></section>
- <footer>Private Demo · Fictional restaurant, AI-generated imagery and test orders only.<a href="/staff">Staff sign in</a><button id="motion">Pause animations</button></footer>`
+ <footer>Private Demo · Fictional restaurant, AI-generated imagery and test orders only.<a href="/staff">Staff sign in</a><button id="motion">Pause animations</button></footer>`)
  for(const a of document.querySelectorAll('#mast a[href="/menu"]'))a.href='#menu'
  const plan=$('#plan')
  plan.onsubmit=e=>{
@@ -81,9 +81,9 @@ export function home(products,add){
  function update(){
   if(location.pathname!=='/')return
   const section=sections.filter(el=>el.getBoundingClientRect().top<innerHeight*.38).at(-1)
-  const over=scrollY<arrival.offsetHeight-75
+  const top=sections.findLast(el=>el.getBoundingClientRect().top<=38)
+  const over=!['menu','order'].includes(top?.id)
   updateHero()
-  $('#mast').toggleAttribute('data-scrolled',scrollY>40)
   $('#mast').classList.toggle('over',over)
   if(!section||section===lastSection)return
   lastSection=section

@@ -83,8 +83,6 @@ body #order,body.moving #order{background:#efe5d6}
 
 
  #mast .openbag{font-size:13px;gap:6px}
- .home #mast.over{background:linear-gradient(#37061d40,transparent)!important}
- .home #mast.over[data-scrolled]{background:#26151beb!important}
  #mast .smallmenu{flex:none}
  .custom .purchase{padding-bottom:8px}
  .heroArt img{filter:none}
@@ -149,7 +147,6 @@ body #order,body.moving #order{background:#efe5d6}
   @keyframes arrive{from{opacity:.72;translate:0 16px}to{opacity:1;translate:0 0}}
  }
 }
-@media(min-width:821px){.home #mast.over[data-scrolled]{background:#26151bf5}}
 @media(min-width:391px) and (max-width:420px){.picker{gap:3px}}
 @media(prefers-reduced-motion:no-preference){
  .home.moving .openbag b.pulse{animation:added .33s ease-out}
@@ -210,3 +207,92 @@ body.home #cafe.show{background:radial-gradient(ellipse at 64% 36%,#9e557d,#4622
 .still .hint{display:none}
 @media(max-width:820px){.hint{position:static;margin-top:10px;transform:none;opacity:.9}}
 @media(max-height:480px){.hint{display:none}}
+/* Keep the page visible behind the navigation, including during a swipe. */
+body.home #mast,body:not(.home):has(#catalog) #mast{
+ background:transparent!important;border:0;box-shadow:none;color:var(--ink)!important;
+ text-shadow:0 1px 4px #fff9;transition:color .16s
+}
+body.home #mast.over{color:white!important;text-shadow:0 1px 4px #2a101899}
+body.home #mast .openbag,body:has(#catalog) #mast .openbag,
+body #mast .openbag b{background:transparent;border:0;color:inherit;text-shadow:inherit}
+#mast .openbag{padding-inline:4px}
+#mast .openbag b{width:auto;min-width:1ch}
+#mast .openbag b:before{content:"("}
+#mast .openbag b:after{content:")"}
+#mast .openbag b{display:inline-flex;align-items:center}
+#mast .openbag svg{filter:drop-shadow(0 1px 2px #28140840)}
+body.home #arrival[inert] .gate{min-height:100svh}
+body.home #arrival[inert] :is(.custom,.intro,.dock,.hint,.picker,.explore){visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+ .home:not(.still) .opening .heroArt{animation:serve-in .72s cubic-bezier(.2,.72,.22,1) backwards}
+ .home:not(.still) .introduce :is(.intro,.heroWord,.custom,.picker button,.dock,.hint,.explore){
+  animation:place-in .46s cubic-bezier(.2,.74,.23,1) backwards;animation-delay:.12s
+ }
+ .introduce .intro{--entry-x:-24px;--entry-y:0px}
+ .introduce .custom{--entry-x:22px;--entry-y:0px}
+ .home .introduce .picker button{animation-delay:calc(.13s + var(--order)*38ms)}
+ .home .introduce :is(.dock,.hint,.explore){animation-delay:.31s}
+ @keyframes serve-in{from{translate:45% 0;scale:.92;opacity:0}45%{opacity:1}to{translate:0 0;scale:1;opacity:1}}
+ @keyframes place-in{from{translate:var(--entry-x,0px) var(--entry-y,14px);opacity:0}to{translate:0 0;opacity:1}}
+}
+@media(max-width:820px){
+ .introduce .intro{--entry-x:0px;--entry-y:16px}
+ .home #arrival .heroArt{width:100vw;left:50%;margin-left:-50vw;overflow:hidden}
+ .home #arrival .heroArt img{padding-inline:5vw}
+}
+/* The two sticky sections share a stage as their boundary crosses the viewport. */
+.home.moving #kitchen[data-mode=live],.home.moving #cafe[data-mode=live]{background:transparent}
+.home.moving #kitchen[data-mode=live] .pin{background:radial-gradient(ellipse at 64% 36%,#b05d36,#6b2e21)}
+.home.moving #cafe[data-mode=live]:not(.joining) .pin,
+.home.moving #kitchen.joining .pin:before{background:radial-gradient(ellipse at 64% 36%,#9e557d,#462241)}
+.home.moving #kitchen.joining .pin:before{opacity:var(--join)}
+.home.moving #cafe.joining .pin:before{opacity:0}
+.home .show.joining .pin:after{opacity:0}
+.home .show.joining .pin[inert]{pointer-events:none}
+.home .show[data-mode=live] .art{
+ --pitch:min(56vw,80svh,875px);
+ transform:none;isolation:isolate
+}
+.home .show .model,.home #cafe .model{
+ transform:translate(calc(var(--mx)*7px),calc(var(--my)*7px));opacity:1;transition:none
+}
+.home .show .zoom .model{scale:calc(1.25 * var(--travelZoom,1))}
+.home .show .product,.home .show .art canvas{
+ transform:translate3d(calc(var(--lane,0)*var(--pitch,0px)),0,0) scale(calc(1 - var(--passing,0)*var(--recede,.38)))
+}
+.home .show .product{height:66%;object-fit:contain}
+.home .show .art canvas.volume{width:calc(66% * var(--aspect,1));height:66%;left:calc(50% - 33% * var(--aspect,1))}
+.home .show[data-mode=live] .model{
+ mask-image:linear-gradient(90deg,transparent,#000 4% 96%,transparent);
+ mask-size:100%;mask-repeat:no-repeat
+}
+.home .show .art:before{opacity:clamp(0,calc(1 - var(--sweep)*2),1)}
+.home .show .art .floaters{
+ transform:translate3d(calc(var(--pan)*16%),0,0) rotate(calc(var(--spin)*.55deg));
+ opacity:clamp(0,calc(1 - var(--sweep)*2.15),1)
+}
+.home .show :is(.steps,.choices,.inspect,.copy,.backword){opacity:var(--caption,1)}
+.home .show .copy{transform:translate3d(calc(var(--pan)*24px),0,0)}
+.home .show[data-mode=live] .art .inspect{translate:0 calc(12px * var(--mid))}
+.home .show .copy h2{opacity:clamp(.72,calc(1 - var(--sweep)*.52),1)}
+.home .show .copy h2 em{color:#fff2d9}
+.home .show .backword{translate:calc(var(--pan)*10vw) 0}
+.home .show .served .raita{opacity:clamp(0,calc(1 - var(--sweep)*3),1);translate:calc(var(--pan)*50%) 0}
+@media(max-width:760px){
+ .home .show[data-mode=live] .art{--pitch:max(86vw,min(93vw,44svh));--recede:.24}
+ .home #cafe[data-mode=live] .art{--recede:.09}
+ .home .show .copy h2 em{margin-left:.12em}
+ .home .show[data-mode=live] .model{mask-image:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ @supports(animation-timeline:view()){
+  .home.moving #grid .dish img,.home.moving .story figure,.home.moving .gallery figure,.home.moving #tray .board{
+   animation:pass-through linear both;animation-timeline:view();animation-range:entry 0% exit 100%
+  }
+  @keyframes pass-through{
+   0%{translate:calc(var(--direction,1)*22%) 0}
+   36%,64%{translate:0 0}
+   100%{translate:calc(var(--direction,1)*-22%) 0}
+  }
+ }
+}
