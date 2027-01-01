@@ -9,12 +9,6 @@ try{
   await p.goto(origin,{waitUntil:'domcontentloaded'})
   await p.waitForSelector('.moving')
   await p.evaluate(()=>document.fonts.ready)
-  // Model a reused WebGL context created at a much larger size.
-  await p.evaluate(()=>{
-   const canvas=document.querySelector('#cafe .volume')
-   canvas.width=canvas.height=1100
-   canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:false,antialias:false})
-  })
   await press('[data-add="filter-coffee"]')
   await p.waitForSelector('#toast button')
   const r=await p.locator('#toast').boundingBox()
@@ -31,12 +25,19 @@ try{
    },progress)
    const drink=progress?'cold-mocha':'iced-latte'
    await p.waitForSelector('#cafe[data-ready=yes][data-active="'+drink+'"] .product:visible')
+   const box=await p.locator('#cafe .art').boundingBox()
+   const x=Math.round(box.x+box.width/2), y=Math.round(box.y+box.height/2)
+   const client=await p.context().newCDPSession(p)
+   const touch=(type,dx)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:dx==null?[]:[{x:x+dx,y}]})
+   if(phone){await touch('touchStart',0);await touch('touchMove',-36)}
+   else await p.mouse.move(x-36,y+16)
+   await p.waitForTimeout(180)
    await p.screenshot({path:'evidence/'+drink+width+'.png'})
-   assert.ok(await p.locator('#cafe .volume').evaluate(c=>{
-    const gl=c.getContext('webgl2')
-    const [,,w,h]=gl.getParameter(gl.VIEWPORT)
-    return w===gl.drawingBufferWidth&&h===gl.drawingBufferHeight&&w<1100
-   }))
+   assert.equal(await p.locator('#cafe .volume:visible').count(),0)
+   assert.ok(await p.locator('#cafe .product:visible').first().evaluate(img=>img.naturalWidth>100))
+   if(phone)await touch('touchEnd')
+   else await p.mouse.move(10,10)
+   await client.detach()
   }
   console.log(width,'bag, café viewport, latte and mocha passed')
   await p.close()

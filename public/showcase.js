@@ -135,9 +135,8 @@ export function showcase(el,items,onAdd,trial=false,side=null){
   el.style.setProperty('--my',moving?y:0)
   el.style.setProperty('--spin',moving?v*14+x*4:0)
   el.style.setProperty('--shade',moving?Math.sin(v*Math.PI/2):current%2)
-  // Use the full drink cutout throughout scrolling. Only tilt needs a mesh.
-  const useMesh=kitchen||x!==0||y!==0
-  volume.hidden=!(moving&&ready&&mesh&&lift===1&&useMesh)
+  // Keep café cutouts in one image layer even during touch and hover.
+  volume.hidden=!(kitchen&&moving&&ready&&mesh&&lift===1)
   if(!volume.hidden)mesh.draw(pics[current],x*.25+(trial?shift*.25:0),-y*.155)
   const closed=trial&&lift<.85&&ready&&mode!=='still'
   canvas.hidden=!(kitchen&&mode==='live'&&lid&&lift<1&&ready)
@@ -190,7 +189,7 @@ export function showcase(el,items,onAdd,trial=false,side=null){
     canvas.width=canvas.height=Math.min(1080,Math.round($('.art').offsetWidth*Math.min(devicePixelRatio,1.5)))
     lid=createLid(canvas)
    }
-   if(mode==='live'&&!mesh){
+   if(kitchen&&mode==='live'&&!mesh){
     const {relief}=await import('./food.js')
     if(id!==seq)return
     volume.width=volume.height=Math.min(1024,Math.max(480,Math.round(art.offsetWidth*Math.min(1.5,devicePixelRatio))))

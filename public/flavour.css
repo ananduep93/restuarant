@@ -256,6 +256,9 @@ body.home #arrival[inert] :is(.custom,.intro,.dock,.hint,.picker,.explore){visib
 .home .show .model,.home #cafe .model{
  transform:translate(calc(var(--mx)*7px),calc(var(--my)*7px));opacity:1;transition:none
 }
+.home #cafe[data-mode=live] .model{
+ transform:translate3d(calc(var(--mx)*7px),calc(var(--my)*7px),0) perspective(900px) rotateY(calc(var(--mx)*11deg)) rotateX(calc(var(--my)*-8deg))
+}
 .home .show .zoom .model{scale:calc(1.25 * var(--travelZoom,1))}
 .home .show .product,.home .show .art canvas{
  transform:translate3d(calc(var(--lane,0)*var(--pitch,0px)),0,0) scale(calc(1 - var(--passing,0)*var(--recede,.38)))
