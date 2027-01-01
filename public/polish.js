@@ -101,7 +101,7 @@ export function initPolish(){
  document.body.append(dots)
  cleanups.push(()=>dots.remove())
  const setDot=id=>{
-  const show=id&&id!=='arrival'
+  const show=id&&id!=='story'
   dots.classList.toggle('visible',!!show)
   dots.querySelectorAll('a').forEach(a=>{
    if(a.dataset.dot===id)a.setAttribute('aria-current','location')
@@ -240,6 +240,34 @@ export function initPolish(){
   })
   mut.observe(badge,{childList:true})
   cleanups.push(()=>mut.disconnect())
+ }
+
+ // 9. Smooth asymmetric scroll drift on #story (slow leaving, fast return)
+ const storyFig=document.querySelector('#story figure')
+ const storyText=document.querySelector('#story .story > div')
+ if(storyFig&&storyText){
+  let sx=0,sy=0,tx=0,ty=0,sraf=0
+  const applyDrift=()=>{
+   sraf=0
+   if(reduced()){
+    storyFig.style.transform='';storyText.style.transform='';return
+   }
+   const k=(Math.abs(tx)>Math.abs(sx))?.10:.24
+   sx+=(tx-sx)*k
+   sy+=(ty-sy)*k
+   storyFig.style.transform=`translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0)`
+   storyText.style.transform=`translate3d(${(-sx*.6).toFixed(1)}px,${(sy*.5).toFixed(1)}px,0)`
+   if(Math.abs(tx-sx)>.25||Math.abs(ty-sy)>.25)sraf=requestAnimationFrame(applyDrift)
+  }
+  const onStoryScroll=()=>{
+   if(reduced())return
+   const p=Math.min(1,Math.max(0,scrollY/Math.max(1,innerHeight)))
+   tx=p*(innerWidth<=820?24:36)
+   ty=p*-18
+   if(!sraf)sraf=requestAnimationFrame(applyDrift)
+  }
+  window.addEventListener('scroll',onStoryScroll,{passive:true})
+  cleanups.push(()=>{cancelAnimationFrame(sraf);window.removeEventListener('scroll',onStoryScroll)})
  }
 
  return {setDot,destroy(){cleanups.forEach(fn=>fn())}}

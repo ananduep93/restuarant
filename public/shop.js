@@ -103,7 +103,8 @@ export function shop(menu,connected){
  function showBag(){
   confirmation++
   if($('#checkout')){$('#checkout').scrollIntoView();return}
-  openPanel(`<h2 id="sheet-title">Your bag</h2><p class="fine">${demo}</p>`+(bag.length?`
+  sheet.classList.add('bag-sheet')
+  openPanel(`<div class="sheet-grip" aria-hidden="true"></div><h2 id="sheet-title">Your bag</h2><p class="fine">${demo}</p>`+(bag.length?`
   <div class="lines">${lineMarkup()}</div><div class="total">Subtotal <strong>${money(subtotal())}</strong></div>
   ${document.documentElement.hasAttribute('data-preview')?'<p>Preview only. Your bag stays in this tab. Ordering is unavailable.</p>':bag.every(available)?'<button class="primary full" id="proceed">Checkout →</button>':'<p>Remove unavailable items to continue.</p>'}`:'<p>Your bag is empty.</p><a class="primary" href="/menu">Browse menu</a>'))
   if($('.lines'))bindLines($('.lines'),showBag)
@@ -176,7 +177,7 @@ export function shop(menu,connected){
  function catalog(){
   const root=$('#catalog')
   root.innerHTML=`<p class="fine">${demo}</p><div class="filter"><input id="search" aria-label="Search menu" placeholder="Search dishes and drinks" type="search"><select aria-label="Diet" id="diet"><option>All diets</option><option>Veg</option><option>Non-veg</option></select></div>
-  <div class="groups">${['All','Biriyani','Small plates','Café','Desserts'].map(g=>'<button>'+g+'</button>').join('')}</div><div id="grid"></div>`
+  <div class="groups">${['All','Biriyani','Small plates','Café','Desserts'].map(g=>'<button>'+g+'</button>').join('')}</div><div id="grid"></div><div class="deck-status" aria-hidden="true"><div class="deck-bars"></div><span class="deck-count"></span></div>`
   let group=params.get('category')||'All'
   if(![...root.querySelectorAll('.groups button')].some(b=>b.textContent===group))group='All'
   $('#search').value=params.get('q')||''
@@ -195,6 +196,46 @@ export function shop(menu,connected){
     <small>${p.veg?'Veg':'Non-veg'} · ${p.group}</small><span>${p.name}</span></button>
     <div><b>${money(p.price)}</b><button class="quick" aria-label="Add ${p.name}" data-add="${p.id}" ${p.available?'':'disabled'}>${p.available?'＋':'Sold out'}</button></div></article>`).join('')||'<p>No matches. Try another dish or clear the filters.</p>'
    for(const img of $('#grid').querySelectorAll('img'))img.onerror=()=>{img.onerror=null;img.src=img.src.replace('/mobile/','/food/thumbnails/')}
+   const grid=$('#grid'),bars=$('.deck-bars'),cnt=$('.deck-count')
+   grid.scrollLeft=0
+   if(bars&&cnt){
+    bars.innerHTML=list.map((_,i)=>`<button type="button" data-card="${i}" aria-label="Dish ${i+1}"></button>`).join('')
+    const syncDeck=()=>{
+     const cards=[...grid.querySelectorAll('article')]
+     if(!cards.length){cnt.textContent='';return}
+     const mobileDeck=matchMedia('(max-width: 820px)').matches
+     const mid=grid.scrollLeft+grid.clientWidth/2
+     let best=0,dist=Infinity
+     cards.forEach((c,i)=>{
+      const raw=c.offsetLeft+c.offsetWidth/2-mid
+      const d=Math.abs(raw)
+      if(d<dist){dist=d;best=i}
+      if(mobileDeck){
+       const n=Math.max(-1.4,Math.min(1.4,raw/Math.max(1,c.offsetWidth)))
+       const ad=Math.min(1,Math.abs(n))
+       const scale=1-ad*.14
+       const ty=ad*26
+       const rot=n*4.5
+       const op=1-ad*.32
+       c.style.transform=`translate3d(0,${ty.toFixed(1)}px,0) scale(${scale.toFixed(3)}) rotate(${rot.toFixed(2)}deg)`
+       c.style.opacity=op.toFixed(3)
+      }else{
+       c.style.transform=''
+       c.style.opacity=''
+      }
+     })
+     bars.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('active',i===best))
+     cnt.textContent=`${best+1} / ${cards.length}`
+    }
+    syncDeck()
+    let draf=0
+    grid.onscroll=()=>{if(!draf)draf=requestAnimationFrame(()=>{draf=0;syncDeck()})}
+    bars.onclick=e=>{
+     const b=e.target.closest('button[data-card]');if(!b)return
+     const c=grid.querySelectorAll('article')[+b.dataset.card]
+     if(c)grid.scrollTo({left:c.offsetLeft-(grid.clientWidth-c.offsetWidth)/2,behavior:'smooth'})
+    }
+   }
   }
   $('.groups').onclick=e=>{if(e.target.tagName==='BUTTON'){group=e.target.textContent;draw()}}
   $('#search').oninput=draw;$('#diet').onchange=draw

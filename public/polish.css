@@ -320,3 +320,842 @@ body.still .openbag.bump{animation:none!important;transform:none!important}
  .steam,.cursor-pill{display:none!important}
  .steam span,.show .side,.openbag.bump,#grid article.entering{animation:none!important}
 }
+
+/* 10. Top scroll progress bar (GPU scaleX only) */
+.scroll-progress{
+ position:fixed;
+ inset:0 0 auto;
+ height:3px;
+ z-index:30;
+ pointer-events:none;
+}
+.scroll-progress span{
+ display:block;
+ height:100%;
+ width:100%;
+ background:var(--lime);
+ transform-origin:left center;
+ transform:scaleX(0);
+ will-change:transform;
+}
+
+/* 11. Brand Welcome Hero (#welcome) — restaurant arrival before food */
+.brand-hero{
+ position:relative;
+ min-height:100svh;
+ display:grid;
+ place-items:center;
+ overflow:clip;
+ background:#1a100c;
+ color:#fff8ee;
+ padding:clamp(92px,13svh,140px) 6% clamp(68px,10svh,110px);
+ isolation:isolate;
+}
+.hero-media{
+ position:absolute;
+ inset:0;
+ z-index:-2;
+ overflow:hidden;
+}
+.hero-media img{
+ width:100%;
+ height:100%;
+ object-fit:cover;
+ object-position:center;
+ transform:scale(1.04);
+ will-change:transform;
+ animation:hero-kenburns 14s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes hero-kenburns{
+ from{transform:scale(1.12)}
+ to{transform:scale(1.02)}
+}
+.hero-scrim{
+ position:absolute;
+ inset:0;
+ z-index:-1;
+ background:
+  linear-gradient(180deg,#120a07b8 0%,#120a0755 40%,#120a07d9 100%),
+  radial-gradient(ellipse at 50% 42%,transparent 18%,#120a079e 100%);
+}
+.hero-content{
+ max-width:920px;
+ text-align:center;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ gap:clamp(14px,2.4svh,24px);
+}
+.hero-kicker{
+ display:inline-flex;
+ align-items:center;
+ gap:10px;
+ padding:8px 16px;
+ border-radius:99px;
+ background:#170e0a9e;
+ border:1px solid #fff3;
+ font:700 11px/1 Manrope,sans-serif;
+ letter-spacing:.18em;
+ text-transform:uppercase;
+ color:var(--lime);
+ animation:hero-rise .6s cubic-bezier(.22,1,.36,1) backwards;
+ animation-delay:.08s;
+}
+.hero-kicker .dot{
+ width:7px;
+ height:7px;
+ border-radius:50%;
+ background:var(--lime);
+ animation:dot-pulse 2.2s ease-in-out infinite;
+}
+@keyframes dot-pulse{
+ 0%,100%{opacity:1;transform:scale(1)}
+ 50%{opacity:.45;transform:scale(.75)}
+}
+.hero-title{
+ font:800 clamp(48px,10.5vw,138px)/.9 Barlow,sans-serif;
+ letter-spacing:-.035em;
+ text-transform:uppercase;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ margin:0;
+ animation:hero-rise .75s cubic-bezier(.22,1,.36,1) backwards;
+ animation-delay:.16s;
+}
+.hero-title em{
+ font:italic 470 .88em/1.02 var(--serif);
+ letter-spacing:-.045em;
+ text-transform:none;
+ color:var(--lime);
+}
+.hero-sub{
+ max-width:520px;
+ font:500 clamp(15px,1.5vw,20px)/1.55 Manrope,sans-serif;
+ color:#fff2dff0;
+ margin:0;
+ animation:hero-rise .75s cubic-bezier(.22,1,.36,1) backwards;
+ animation-delay:.28s;
+}
+.hero-actions{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ flex-wrap:wrap;
+ gap:12px;
+ margin-top:6px;
+ animation:hero-rise .75s cubic-bezier(.22,1,.36,1) backwards;
+ animation-delay:.38s;
+}
+.brand-hero .hero-cta{
+ background:var(--lime);
+ color:#1a120d;
+ font-weight:800;
+ padding:0 26px;
+ min-height:52px;
+}
+.brand-hero .hero-cta:hover{background:#ebff9a;transform:translateY(-2px)}
+.hero-ghost{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ min-height:52px;
+ padding:0 24px;
+ border-radius:40px;
+ border:1px solid #fff7;
+ color:#fff;
+ font-weight:750;
+ font-size:.92rem;
+ transition:background .2s,border-color .2s,transform .2s;
+}
+.hero-ghost:hover{background:#fff2;border-color:#fff;transform:translateY(-2px)}
+.hero-meta{
+ display:flex;
+ flex-wrap:wrap;
+ justify-content:center;
+ gap:8px 22px;
+ font:600 12px/1.4 Manrope,sans-serif;
+ letter-spacing:.08em;
+ text-transform:uppercase;
+ color:#fff8e8c7;
+ margin-top:6px;
+ animation:hero-rise .75s cubic-bezier(.22,1,.36,1) backwards;
+ animation-delay:.48s;
+}
+.hero-scroll{
+ position:absolute;
+ bottom:clamp(18px,3.2svh,34px);
+ left:50%;
+ transform:translateX(-50%);
+ display:inline-flex;
+ flex-direction:column;
+ align-items:center;
+ gap:8px;
+ font:700 10px/1 Manrope,sans-serif;
+ letter-spacing:.18em;
+ text-transform:uppercase;
+ color:#fff9eacc;
+ animation:hero-rise .8s cubic-bezier(.22,1,.36,1) backwards;
+ animation-delay:.6s;
+}
+.hero-scroll span{
+ width:20px;
+ height:32px;
+ border-radius:99px;
+ border:1.5px solid #fff7;
+ position:relative;
+}
+.hero-scroll span::after{
+ content:'';
+ position:absolute;
+ left:50%;
+ top:6px;
+ width:3px;
+ height:7px;
+ margin-left:-1.5px;
+ border-radius:99px;
+ background:var(--lime);
+ animation:scroll-dot 1.8s ease-in-out infinite;
+}
+@keyframes scroll-dot{
+ 0%{opacity:1;transform:translateY(0)}
+ 70%{opacity:0;transform:translateY(12px)}
+ 100%{opacity:0;transform:translateY(0)}
+}
+@keyframes hero-rise{
+ from{opacity:0;transform:translate3d(0,22px,0)}
+ to{opacity:1;transform:translate3d(0,0,0)}
+}
+
+/* Mobile hero layout & bottom bar clearance */
+@media(max-width:820px){
+ .brand-hero{padding:92px 6% 112px}
+ .hero-actions{width:100%;max-width:340px;flex-direction:column}
+ .brand-hero .hero-cta,.hero-ghost{width:100%}
+ .hero-scroll{bottom:78px}
+ .hero-meta{font-size:11px;gap:6px 14px}
+}
+body.still .hero-media img,
+body.still .hero-kicker,
+body.still .hero-kicker .dot,
+body.still .hero-title,
+body.still .hero-sub,
+body.still .hero-actions,
+body.still .hero-meta,
+body.still .hero-scroll,
+body.still .hero-scroll span::after{
+ animation:none!important;
+}
+
+/* 12. Mobile-ONLY #kitchen swipe showcase (no sticky scroll trap, pure 60/120 FPS) */
+.swipe-hint{
+ display:none;
+ grid-column:1 / -1;
+ justify-self:center;
+ font:700 11px/1 Manrope,sans-serif;
+ letter-spacing:.12em;
+ text-transform:uppercase;
+ color:#fff8e6c7;
+ margin-top:4px;
+}
+@media(max-width:820px){
+ body.home #kitchen.show,
+ body.home #kitchen.show[data-mode=live],
+ body.home #kitchen.show[data-swipe=yes]{
+  height:auto!important;
+  min-height:0;
+ }
+ body.home #kitchen.show .pin{
+  position:relative!important;
+  top:auto;
+  height:auto!important;
+  min-height:0;
+  padding:56px 0 44px!important;
+  contain:none;
+ }
+ body.home #kitchen.show > #cafe{top:0;height:0}
+ body.home #kitchen.show .showinner{
+  align-content:center;
+  row-gap:12px;
+ }
+ body.home #kitchen.show .swipe-hint{display:block}
+ body.home #kitchen.show .product{will-change:transform,opacity}
+ body.home #kitchen.show .art{
+  width:min(88vw,38svh);
+  margin:0 auto;
+  touch-action:pan-y pinch-zoom;
+ }
+ /* Remove heavy backdrop-filter blur on mobile GPUs */
+ dialog::backdrop{backdrop-filter:none!important;background:#140a07cc}
+ .chapter-dots{display:none!important}
+}
+
+/* 13. Mobile-ONLY animated menu sheet (#sheet.menu-sheet) */
+@media(max-width:820px){
+ #sheet.menu-sheet{
+  position:fixed;
+  inset:auto 0 0 0;
+  margin:0;
+  width:100%;
+  max-width:100%;
+  max-height:82svh;
+  border-radius:26px 26px 0 0;
+  padding:14px 24px calc(28px + env(safe-area-inset-bottom));
+  background:#fffaf2;
+  box-shadow:0 -18px 48px #1509044d;
+  transform:translate3d(0,0,0);
+  will-change:transform,opacity;
+ }
+ #sheet.menu-sheet[open]{
+  animation:mobile-sheet-in .34s cubic-bezier(.22,1,.36,1) both;
+ }
+ #sheet.menu-sheet.menu-closing{
+  animation:mobile-sheet-out .22s cubic-bezier(.4,0,1,1) both;
+ }
+ #sheet.menu-sheet[open]::backdrop{
+  animation:mobile-backdrop-in .24s ease both;
+ }
+ #sheet.menu-sheet.menu-closing::backdrop{
+  animation:mobile-backdrop-out .2s ease both;
+ }
+ @keyframes mobile-sheet-in{
+  from{opacity:.7;transform:translate3d(0,100%,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+ }
+ @keyframes mobile-sheet-out{
+  from{opacity:1;transform:translate3d(0,0,0)}
+  to{opacity:.5;transform:translate3d(0,100%,0)}
+ }
+ @keyframes mobile-backdrop-in{
+  from{opacity:0}
+  to{opacity:1}
+ }
+ @keyframes mobile-backdrop-out{
+  from{opacity:1}
+  to{opacity:0}
+ }
+ #sheet.menu-sheet .sheet-grip{
+  width:42px;
+  height:4px;
+  border-radius:99px;
+  background:#3b261838;
+  margin:0 auto 12px;
+ }
+ #sheet.menu-sheet h2{
+  font:800 32px/1 Barlow,sans-serif;
+  text-transform:uppercase;
+  letter-spacing:-.025em;
+  margin:4px 0 12px;
+ }
+ #sheet.menu-sheet nav{
+  display:grid;
+  gap:2px;
+ }
+ #sheet.menu-sheet nav a{
+  font:700 20px/1.3 Manrope,sans-serif;
+  padding:13px 14px;
+  border-radius:14px;
+  border-bottom:1px solid #5b39251a;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  transition:background .15s ease,transform .15s ease;
+  animation:mobile-nav-item .36s cubic-bezier(.22,1,.36,1) backwards;
+  animation-delay:calc(70ms + var(--nav-i,0) * 45ms);
+ }
+ #sheet.menu-sheet nav a::after{
+  content:'→';
+  position:static;
+  height:auto;
+  background:none;
+  opacity:.45;
+  font-size:18px;
+ }
+ #sheet.menu-sheet nav a:active{
+  background:#e8d9c1;
+  transform:scale(.98);
+ }
+ @keyframes mobile-nav-item{
+  from{opacity:0;transform:translate3d(0,16px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+ }
+ #sheet.menu-sheet #menuMotion{
+  width:100%;
+  margin-top:16px;
+  animation:mobile-nav-item .36s cubic-bezier(.22,1,.36,1) backwards;
+  animation-delay:.34s;
+ }
+ /* Tactile mobile tap bounce */
+ .primary:active,.quick:active,#kitchen .choices button:active,.steps button:active,#catalog .groups button:active{
+  transform:scale(.95);
+ }
+}
+/* 15. #story centered hero composition, snappy load slide & smooth scroll parallax */
+body.home #story{
+ overflow:clip;
+}
+body.home #story figure,
+body.home.moving #story figure{
+ margin:0 auto;
+ width:100%;
+ max-width:520px;
+ translate:0 0!important;
+ transform:none;
+ will-change:transform,opacity;
+}
+body.home:not(.still) #story figure{
+ animation:story-photo-in .62s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes story-photo-in{
+ from{opacity:0;transform:translate3d(-32px,14px,0) scale(.95)}
+ to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+body.home:not(.still) #story .story > div > *{
+ animation:story-copy-in .55s cubic-bezier(.16,1,.3,1) backwards;
+}
+body.home:not(.still) #story .story > div > :nth-child(1){animation-delay:.12s}
+body.home:not(.still) #story .story > div > :nth-child(2){animation-delay:.2s}
+body.home:not(.still) #story .story > div > :nth-child(3){animation-delay:.28s}
+body.home:not(.still) #story .story > div > :nth-child(4){animation-delay:.35s}
+body.home:not(.still) #story .story > div > :nth-child(5){animation-delay:.42s}
+@keyframes story-copy-in{
+ from{opacity:0;transform:translate3d(0,22px,0)}
+ to{opacity:1;transform:translate3d(0,0,0)}
+}
+/* Override generic reveal so #story text is always visible & snappy at top */
+body.home #story [data-reveal]{
+ opacity:1!important;
+ transform:none!important;
+ transition:none!important;
+}
+/* Smooth subtle scroll drift on #story (slow out, snappy return via scroll-linked JS var) */
+body.home #story figure img{
+ width:100%;
+ object-fit:cover;
+ object-position:center top;
+}
+@media(max-width:820px){
+ body.home #story .wrap.story{
+  min-height:100svh;
+  padding:68px 5% 28px;
+  gap:18px;
+  align-content:center;
+  justify-items:center;
+  text-align:center;
+ }
+ body.home #story figure,
+ body.home.moving #story figure{
+  width:100%;
+  max-width:340px;
+  margin:0 auto;
+ }
+ body.home #story img{
+  width:100%;
+  max-height:36svh;
+  aspect-ratio:4/3.6;
+ }
+ body.home #story .story > div{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  width:100%;
+ }
+ body.home #story .eyebrow{
+  justify-content:center;
+  margin-bottom:10px;
+ }
+ body.home #story h2{
+  font-size:clamp(34px,10vw,50px);
+  line-height:.96;
+ }
+ body.home #story p{
+  font-size:.96rem;
+  line-height:1.45;
+  margin:10px 0 0;
+  max-width:34ch;
+ }
+ body.home #story .line{
+  margin-top:12px;
+  padding-block:8px;
+ }
+}
+body.still #story figure,
+body.still #story .story > div > *{
+ animation:none!important;
+}
+
+/* 16. #kitchen refinements: remove + zoom icon, center .backword, animated swipe pill */
+body.home #kitchen .inspect{
+ display:none!important;
+}
+body.home #kitchen .backword{
+ position:absolute;
+ left:75%;
+ right:auto;
+ top:44%;
+ transform:translate(-50%,-50%);
+ translate:0 0!important;
+ font-size:clamp(110px,13vw,205px);
+ line-height:1;
+ text-align:center;
+ white-space:nowrap;
+ color:#fff6e226;
+ pointer-events:none;
+ z-index:0;
+ opacity:1!important;
+}
+.swipe-pill{
+ display:none;
+ align-items:center;
+ justify-content:center;
+ gap:8px;
+ padding:7px 14px;
+ border-radius:99px;
+ background:#1a0b058f;
+ border:1px solid #fff3;
+ color:#fff4dc;
+ font:700 11px/1 Manrope,sans-serif;
+ letter-spacing:.12em;
+ text-transform:uppercase;
+ grid-column:1 / -1;
+ justify-self:center;
+ margin-top:4px;
+ pointer-events:none;
+}
+.swipe-pill span{
+ display:inline-block;
+ color:var(--lime);
+ font-size:15px;
+ line-height:1;
+ animation:swipe-nudge 1.7s ease-in-out infinite;
+}
+@keyframes swipe-nudge{
+ 0%,100%{transform:translate3d(-3px,0,0)}
+ 50%{transform:translate3d(4px,0,0)}
+}
+@media(max-width:820px){
+ body.home #kitchen .backword{
+  left:50%;
+  right:auto;
+  top:21%;
+  font-size:clamp(80px,26vw,132px);
+  color:#fff6e229;
+  transform:translate(-50%,-50%);
+  letter-spacing:-.02em;
+ }
+ body.home #kitchen .steps{
+  display:none!important;
+ }
+ body.home #kitchen .choices{
+  grid-column:1 / -1;
+  justify-self:center;
+  margin-top:8px;
+  gap:8px;
+ }
+ body.home #kitchen .swipe-pill{
+  display:inline-flex;
+ }
+}
+body.still .swipe-pill span{animation:none!important}
+
+/* 17. Keep #kitchen .side (Add raita) neatly below .buy with reserved height (no layout jump on drinks) */
+body.home #kitchen .side{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ margin:12px 0 0;
+ min-height:38px;
+ padding:0 16px;
+ font-size:.84rem;
+}
+@media(max-width:820px){
+ body.home #kitchen .copy h2{
+  min-height:2em;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+ }
+ body.home #kitchen .copy p{
+  min-height:3em;
+ }
+ body.home #kitchen .side{
+  margin:10px auto 0;
+ }
+}
+
+/* 18. Bag bottom-sheet drawer: compact centered sheet sliding up from bottom on laptop & full-width on mobile */
+#sheet.bag-sheet{
+ position:fixed;
+ inset:auto 0 0 0;
+ margin:0 auto;
+ width:min(94vw,560px);
+ max-width:560px;
+ max-height:68svh;
+ border-radius:26px 26px 0 0;
+ padding:14px 26px calc(24px + env(safe-area-inset-bottom));
+ background:#fffaf2;
+ box-shadow:0 -18px 54px #1509044d;
+ will-change:transform,opacity;
+ overflow-y:auto;
+}
+#sheet.bag-sheet[open]{
+ animation:mobile-sheet-in .34s cubic-bezier(.22,1,.36,1) both;
+}
+#sheet.bag-sheet.menu-closing{
+ animation:mobile-sheet-out .22s cubic-bezier(.4,0,1,1) both;
+}
+#sheet.bag-sheet[open]::backdrop{
+ animation:bag-backdrop-in .24s ease both;
+}
+#sheet.bag-sheet.menu-closing::backdrop{
+ animation:bag-backdrop-out .2s ease both;
+}
+#sheet.bag-sheet .sheet-grip{
+ display:block!important;
+ width:44px;
+ height:4px;
+ border-radius:99px;
+ background:#3b261838;
+ margin:0 auto 12px;
+}
+#sheet.bag-sheet h2{
+ margin:4px 0 6px;
+}
+#sheet.bag-sheet .close{
+ top:14px;
+ right:14px;
+}
+@keyframes mobile-sheet-in{
+ from{opacity:.7;transform:translate3d(0,100%,0)}
+ to{opacity:1;transform:translate3d(0,0,0)}
+}
+@keyframes mobile-sheet-out{
+ from{opacity:1;transform:translate3d(0,0,0)}
+ to{opacity:.5;transform:translate3d(0,100%,0)}
+}
+@keyframes bag-backdrop-in{
+ from{opacity:0}
+ to{opacity:1}
+}
+@keyframes bag-backdrop-out{
+ from{opacity:1}
+ to{opacity:0}
+}
+@media(max-width:820px){
+ #sheet.bag-sheet{
+  width:100%;
+  max-width:100%;
+  max-height:82svh;
+  border-radius:26px 26px 0 0;
+  padding:14px 24px calc(28px + env(safe-area-inset-bottom));
+ }
+ #sheet.bag-sheet .close{top:12px;right:12px}
+}
+body.still #sheet.bag-sheet[open],
+body.still #sheet.bag-sheet.menu-closing{animation:none!important}
+
+/* 19. Mobile Horizontal Swipe Card Deck (Instagram Story / Tinder style) for #menu */
+.deck-status{
+ display:none;
+ align-items:center;
+ justify-content:center;
+ gap:12px;
+ margin-top:4px;
+}
+.deck-bars{
+ display:flex;
+ align-items:center;
+ gap:5px;
+ flex:1;
+ max-width:240px;
+}
+.deck-bars button{
+ flex:1;
+ height:4px;
+ min-height:4px;
+ padding:0;
+ border-radius:99px;
+ background:#241a1426;
+ transition:background .2s ease,transform .2s ease;
+}
+.deck-bars button.active{
+ background:var(--red);
+ transform:scaleY(1.4);
+}
+.deck-count{
+ font:800 11px/1 Manrope,sans-serif;
+ letter-spacing:.1em;
+ color:#4d3528;
+ white-space:nowrap;
+}
+@media(max-width:820px){
+ #catalog .filter{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:100%;
+ }
+ #catalog .filter input{
+  flex:1 1 0%;
+  min-width:0;
+ }
+ #catalog .filter select{
+  flex:0 0 auto;
+  width:auto;
+  min-width:124px;
+  padding-inline:12px 26px;
+ }
+ #catalog #grid{
+  display:flex!important;
+  flex-wrap:nowrap;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scroll-snap-type:x mandatory;
+  gap:8px;
+  margin:0 -5%;
+  padding:12px 9% 28px;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+  align-items:stretch;
+ }
+ #catalog #grid::-webkit-scrollbar{display:none}
+ #catalog #grid article{
+  flex:0 0 80vw;
+  max-width:340px;
+  scroll-snap-align:center;
+  scroll-snap-stop:always;
+  border-radius:26px;
+  padding:0 22px 22px;
+  box-shadow:0 16px 32px #24100829;
+  transform-origin:center bottom;
+  will-change:transform,opacity;
+ }
+ #catalog #grid article:active{
+  transform:scale(.98);
+ }
+ #catalog #grid article .dish img{
+  aspect-ratio:1/1;
+  padding:10% 4% 4%;
+ }
+ #catalog #grid article .dish span{
+  font-size:clamp(26px,7vw,34px);
+ }
+ #catalog #grid article > p{
+  flex:0 0 100%;
+  text-align:center;
+  padding:24px 0;
+ }
+ #catalog .deck-status{
+  display:flex;
+ }
+}
+
+@media(min-width:821px){
+ .sheet-grip{display:none}
+}
+
+/* 14. Page-over-page kitchen entrance: #story pins behind while #kitchen rises like a new room */
+body.home #story{
+ position:sticky;
+ top:0;
+ z-index:1;
+}
+body.home #kitchen{
+ position:relative;
+ z-index:2;
+ border-radius:32px 32px 0 0;
+ box-shadow:
+  0 -28px 68px #0803018f,
+  0 -2px 0 #e8a33399,
+  0 -1px 0 #ffebb380;
+}
+body.home #kitchen::before{
+ content:'';
+ position:absolute;
+ inset:0 0 auto;
+ height:120px;
+ border-radius:32px 32px 0 0;
+ background:linear-gradient(180deg,#ffdfa024,transparent 75%);
+ pointer-events:none;
+ z-index:3;
+}
+body.home #kitchen .pin{
+ border-radius:32px 32px 0 0;
+ box-shadow:inset 0 2px 0 #ffe8b055,inset 0 40px 80px #2b0f0438;
+}
+body.home #kitchen .pin .threshold{
+ position:absolute;
+ top:14px;
+ left:50%;
+ transform:translateX(-50%);
+ display:flex;
+ align-items:center;
+ gap:12px;
+ pointer-events:none;
+ z-index:4;
+ opacity:.88;
+}
+body.home #kitchen .pin .threshold::before,
+body.home #kitchen .pin .threshold::after{
+ content:'';
+ width:clamp(28px,6vw,72px);
+ height:1px;
+ background:linear-gradient(90deg,transparent,#ffe4a3b8);
+}
+body.home #kitchen .pin .threshold::after{
+ background:linear-gradient(90deg,#ffe4a3b8,transparent);
+}
+body.home #kitchen .pin .threshold span{
+ font:700 10px/1 Manrope,sans-serif;
+ letter-spacing:.24em;
+ text-transform:uppercase;
+ color:#ffebc2;
+ white-space:nowrap;
+}
+@supports(animation-timeline:view()){
+ @media(prefers-reduced-motion:no-preference){
+  body.home:not(.still) #story .wrap.story{
+   animation:story-recede linear both;
+   animation-timeline:view();
+   animation-range:exit 0% exit 100%;
+  }
+  @keyframes story-recede{
+   from{transform:scale(1) translate3d(0,0,0);opacity:1}
+   to{transform:scale(.94) translate3d(0,-24px,0);opacity:.45}
+  }
+ }
+}
+body.home #menu{
+ position:relative;
+ z-index:3;
+ border-radius:32px 32px 0 0;
+ box-shadow:0 -24px 60px #0b040266;
+}
+body.home #order,
+body.home #gallery,
+body.home #visit,
+body.home footer{
+ position:relative;
+ z-index:4;
+}
+@media(max-width:820px){
+ body.home #menu{
+  border-radius:26px 26px 0 0;
+ }
+}
+@media(max-width:820px){
+ body.home #story .wrap.story{
+  min-height:100svh;
+  padding:56px 6% 48px;
+  gap:22px;
+  align-content:center;
+ }
+ body.home #story img{max-height:42svh}
+ body.home #kitchen,
+ body.home #kitchen::before,
+ body.home #kitchen .pin{
+  border-radius:26px 26px 0 0;
+ }
+ body.home #kitchen .pin .threshold{top:16px}
+}

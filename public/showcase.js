@@ -8,21 +8,23 @@ export function position(value){
 }
 export function showcase(el,items,onAdd,trial=false,side=null){
  const kitchen=items.length>=3, title=kitchen?'The kitchen':'The café'
- el.innerHTML=`<div class="pin"><div class="showinner">
+ el.innerHTML=`<div class="pin">${kitchen&&!trial?'<div class="threshold" aria-hidden="true"><span>Step into the kitchen</span></div>':''}<div class="showinner">
   <div class="backword" aria-hidden="true"></div><div class="copy"><div class="eyebrow">${title}</div><h2 aria-live="polite"></h2><p></p>
-   ${side?'<button class="side" role="switch" aria-checked="false"></button>':''}
    <div class="buy"><strong></strong><button class="primary add">Add to bag ＋</button></div>
+   ${side?'<button class="side" role="switch" aria-checked="false"></button>':''}
   </div>
   <div class="art"><div class="orbit"></div><div class="floaters" aria-hidden="true">${(kitchen?['mint','nut','pepper','nut','mint','nut']:Array(6).fill('bean')).map((type,i)=>'<i class="'+type+' f'+i+'"></i>').join('')}</div><div class="model">${items.map((p,i)=>`<img class="product" alt="${p.name}" ${trial?'':'loading="lazy"'} ${trial?'src':'data-src'}="${innerWidth<=820?mobile(p):p.id==='iced-latte'?'/venue/latte.webp':photo(p,'web')}" ${i?'hidden':''}>`).join('')}<canvas hidden aria-hidden="true"></canvas><img class="frame" hidden alt=""><canvas class="volume" hidden aria-hidden="true"></canvas></div>
   ${side?'<img class="raita" alt="" loading="lazy" src="'+photo(side)+'">':''}
   <button class="inspect" aria-label="Zoom food" aria-expanded="false"><span>＋</span></button></div>
   <div class="choices">${items.map((p,i)=>`<button aria-label="Show ${p.name}" data-i="${i}"><img alt="" ${trial?'':'loading="lazy"'} ${trial?'src':'data-src'}="${photo(p)}"></button>`).join('')}</div>
   <div class="steps"><button aria-label="Previous dish">←</button><span></span><button aria-label="Next dish">→</button></div>
+  <div class="swipe-pill" aria-hidden="true"><span>↔</span> Swipe dishes</div>
  </div></div>`
  const $=s=>el.querySelector(s), pin=$('.pin'),canvas=$('canvas'), frame=$('.frame'), pics=[...el.querySelectorAll('.product')],buttons=[...el.querySelectorAll('.choices button')]
  const art=$('.art'),volume=$('.volume'),inspect=$('.inspect')
- const desktopQuery=matchMedia('(min-width:761px)')
+ const desktopQuery=matchMedia('(min-width:821px)')
  const reducedQuery=matchMedia('(prefers-reduced-motion: reduce)')
+ const isSwipeOnly=()=>!trial&&!desktopQuery.matches
  const varCache=new WeakMap()
  function setVar(node,name,val){
   const s=String(val)
@@ -39,7 +41,15 @@ export function showcase(el,items,onAdd,trial=false,side=null){
  function price(){
   const p=items[current]
   if(!side?.available||current>=3)withSide=false
-  if(side)$('.side').hidden=current>=3
+  if(side){
+   const drinkSide=current>=3
+   const btn=$('.side')
+   btn.hidden=false
+   btn.setAttribute('aria-hidden',String(drinkSide))
+   btn.style.visibility=drinkSide?'hidden':'visible'
+   btn.style.pointerEvents=drinkSide?'none':'auto'
+   btn.tabIndex=drinkSide?-1:0
+  }
   $('strong').textContent=money(p.price+(withSide?side.price:0))
   if(side){
    $('.side').disabled=!side.available
@@ -73,7 +83,7 @@ export function showcase(el,items,onAdd,trial=false,side=null){
  art.onpointerup=e=>{
   if(!drag)return
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y
-  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy))choose(current-Math.sign(dx))
+  if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy))choose(current-Math.sign(dx))
   else if(Math.hypot(dx,dy)<9)zoom()
   reset()
  }
@@ -140,7 +150,9 @@ export function showcase(el,items,onAdd,trial=false,side=null){
    pose(img,d,j>=3)
   }
   pose(volume,active)
-  pose(canvas,active)
+  // Bind the brass lid to Malabar (0) on entry or Prawn (2) on close so it rides off with the biriyani and never moves onto drinks.
+  const lidOwner=v<1.5?0:2
+  pose(canvas,lidOwner-index+active)
   const p=pics[index]
   const aspect=p.naturalHeight?p.naturalWidth/p.naturalHeight:1
   setVar(volume,'--aspect',Math.min(1,aspect).toFixed(4))
@@ -148,15 +160,20 @@ export function showcase(el,items,onAdd,trial=false,side=null){
  }
  function paint(){
   if(!visible)return
+  const swipeOnly=isSwipeOnly()
+  if(swipeOnly!==(el.dataset.swipe==='yes'))el.dataset.swipe=swipeOnly?'yes':'no'
   const box=el.getBoundingClientRect(), height=pinHeight||pin.offsetHeight, range=box.height-height
-  const v=mode==='still'||range<=1?Math.max(0,current):clamp(-box.top/Math.max(1,range))*(items.length-1)
+  // On mobile phones, keep scrolling purely vertical; horizontal dish switching is swipe/button driven.
+  const v=(mode==='still'||swipeOnly||range<=1)?Math.max(0,current):clamp(-box.top/Math.max(1,range))*(items.length-1)
   const {index,lift:trialLift}=position(v)
-  if(index!==current)select(index)
-  const moving=mode==='live', shift=moving?v-index:0
+  if(!swipeOnly&&index!==current)select(index)
+  const moving=mode==='live'&&!swipeOnly, shift=moving?v-index:0
   const entry=moving?clamp(box.top/height):0
   const exit=moving?clamp(1-box.bottom/height):0
   const travelling=moving&&!trial
-  const lift=trial?trialLift:kitchen?1-clamp((entry-.04)/.64):1
+  const openLift=clamp((.25-entry)/.25*.45+clamp(v/.28)*.55)
+ const closeLid=clamp((v-1.95)/.42)
+ const lift=trial?trialLift:swipeOnly?1:kitchen?clamp(openLift-closeLid):1
   if(!trial)travel(travelling,v,index,entry,exit)
   const progress=moving?v/(items.length-1):0
   setVar(el,'--progress',progress.toFixed(4))
@@ -170,7 +187,7 @@ export function showcase(el,items,onAdd,trial=false,side=null){
   volume.hidden=!(trial&&kitchen&&moving&&ready&&mesh&&lift===1)
   if(!volume.hidden)mesh.draw(pics[current],x*.25+(trial?shift*.25:0),-y*.155)
   const closed=trial&&lift<.85&&ready&&mode!=='still'
-  const showLid=kitchen&&mode==='live'&&lid&&lift<1&&ready
+  const showLid=kitchen&&mode==='live'&&lid&&lift<1&&ready&&v<2.95
   if(!trial&&kitchen&&mode==='live'&&lid&&ready){
    // Keep WebGL surface mounted so toggling display doesn't stall scroll frames.
    if(canvas.hidden)canvas.hidden=false
@@ -208,8 +225,18 @@ export function showcase(el,items,onAdd,trial=false,side=null){
  }
  const schedule=()=>{if(!busy&&visible){busy=true;requestAnimationFrame(()=>{busy=false;paint()})}}
  function choose(i){
+  const prev=current
   i=(i+items.length)%items.length
-  if(mode==='still'||el.offsetHeight<=pinHeight+1){select(i);paint();return}
+  if(isSwipeOnly()||mode==='still'||el.offsetHeight<=pinHeight+1){
+   const dir=prev<0?0:(i-prev+items.length)%items.length<=items.length/2?1:-1
+   select(i)
+   if(isSwipeOnly()&&mode==='live'&&dir&&!reducedQuery.matches&&Element.prototype.animate){
+    const img=pics[i]
+    img.animate([{opacity:.2,transform:`translate3d(${dir*38}%,0,0) scale(.92)`},{opacity:1,transform:'translate3d(0,0,0) scale(1)'}],{duration:360,easing:'cubic-bezier(.22,1,.36,1)'})
+    $('.copy h2')?.animate([{opacity:0,transform:`translate3d(${dir*14}px,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:300,easing:'cubic-bezier(.22,1,.36,1)'})
+   }
+   paint();return
+  }
   const y=el.getBoundingClientRect().top+scrollY+(el.offsetHeight-pinHeight)*i/(items.length-1)
   window.scrollTo({top:y,behavior:reducedQuery.matches?'instant':'smooth'})
  }
@@ -228,7 +255,7 @@ export function showcase(el,items,onAdd,trial=false,side=null){
    if(mode==='frames'){
     frames=Array.from({length:42},(_,i)=>{const img=new Image();img.src='/frames/'+i+'.webp';return img})
     await Promise.all(frames.map(i=>i.decode()))
-   }else if(kitchen&&!lid){
+   }else if(kitchen&&!lid&&desktopQuery.matches){
     const {createLid}=await import('./lid.js')
     if(id!==seq)return
     canvas.width=canvas.height=Math.min(1080,Math.round($('.art').offsetWidth*Math.min(devicePixelRatio,1.5)))
@@ -256,6 +283,7 @@ export function showcase(el,items,onAdd,trial=false,side=null){
   frames=[]
   mode=next==='live'||(trial&&next==='frames')?next:'still'
   el.dataset.mode=mode
+  el.dataset.swipe=isSwipeOnly()?'yes':'no'
   if(trial)document.querySelectorAll('[data-mode]:is(button)').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode))
   if(mode==='still'){el.dataset.ready='yes';ready=true}
   paint();setup()

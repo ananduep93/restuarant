@@ -2,12 +2,30 @@ import {$,sheet,panel,openPanel,notify,api} from './shared.js'
 import {catalogue} from './products.js'
 import {shop} from './shop.js'
 const path=location.pathname
-$('.close').onclick=()=>sheet.close()
+if('scrollRestoration' in history)history.scrollRestoration='manual'
+if(!location.hash)scrollTo({top:0,behavior:'instant'})
+const closeSheet=()=>{
+ if(!sheet.open)return
+ const animated=(sheet.classList.contains('bag-sheet')||(sheet.classList.contains('menu-sheet')&&matchMedia('(max-width: 820px)').matches))&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.body.classList.contains('still')
+ if(animated){
+  sheet.classList.add('menu-closing')
+  setTimeout(()=>{sheet.classList.remove('menu-closing','menu-sheet','bag-sheet');sheet.close()},220)
+ }else{
+  sheet.classList.remove('menu-closing','menu-sheet','bag-sheet')
+  sheet.close()
+ }
+}
+$('.close').onclick=closeSheet
+sheet.addEventListener('cancel',e=>{
+ if(sheet.classList.contains('bag-sheet')||(sheet.classList.contains('menu-sheet')&&matchMedia('(max-width: 820px)').matches)){e.preventDefault();closeSheet()}
+})
+sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet()})
+sheet.addEventListener('close',()=>sheet.classList.remove('menu-sheet','bag-sheet','menu-closing'))
 $('#more').onclick=()=>{
- const motion=$('#motion')
- openPanel('<h2 id="sheet-title">Explore</h2><nav>'+$('#mast nav').innerHTML+'</nav>'+(motion?'<button id="menuMotion">'+motion.textContent+'</button>':''))
- panel.querySelector('nav').onclick=()=>sheet.close()
- if(motion)$('#menuMotion').onclick=()=>{sheet.close();motion.click()}
+ sheet.classList.add('menu-sheet')
+ openPanel('<div class="sheet-grip" aria-hidden="true"></div><h2 id="sheet-title">Explore</h2><nav>'+$('#mast nav').innerHTML+'</nav>')
+ panel.querySelector('nav').querySelectorAll('a').forEach((a,i)=>a.style.setProperty('--nav-i',i))
+ panel.querySelector('nav').onclick=closeSheet
 }
 window.onpopstate=()=>{if(location.pathname!==path||$('#checkout')&&path!=='/checkout')location.reload()}
 async function init(){
