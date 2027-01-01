@@ -8,7 +8,7 @@ export function home(products,add){
  <section id="menu" class="wrap"><div class="eyebrow">The menu</div><h2>Ten favourites.<br><em>Pick yours.</em></h2><div id="catalog"></div></section>
  <section id="story"><div class="wrap story">
   <figure><img data-src="/venue/chef.webp" alt="A cook opening a handi in the kitchen"></figure>
-  <div><div class="eyebrow">Our story</div><h2>Born in Kochi.<br><em>Made to share.</em></h2>
+  <div><div class="eyebrow">Our story</div><h2>Born in Kozhikode.<br><em>Made to share.</em></h2>
   <p>Our first guests shared a table by the window and a pot of Malabar biriyani.</p><p>We still seal each batch with dough and let the rice take in the spices. When the lid comes off, it’s time to eat.</p>
   <a class="line" href="#kitchen">Lift the lid　↓</a></div></div>
  </section>
@@ -18,7 +18,7 @@ export function home(products,add){
  <section id="gallery" class="wrap"><div class="eyebrow">Gallery</div><h2>Inside <em>Demo</em></h2>
  <div class="gallery">${[['table','The window table'],['chef','A slow morning in the kitchen'],['coffee','The afternoon pour']].map(([file,title])=>`<figure><img loading="lazy" alt="${title}" src="/venue/${file}.webp"><figcaption>${title}</figcaption></figure>`).join('')}</div></section>
  <section id="visit" class="wrap"><div><div class="eyebrow">Visit</div><h2>Your table<br><em>is waiting.</em></h2><p>Open daily · 11 AM – 10 PM<br>Dine in, takeaway &amp; delivery</p><a class="primary" href="/menu">View menu ↗</a>
- <p class="fine">Fictional location · 1 Sample Lane, Kochi</p></div>
+ <p class="fine">Fictional location · 1 Sample Lane, Kozhikode</p></div>
  <form id="plan"><h3>Plan a visit</h3><p class="fine">Demo only. No table will be booked.</p>
  <label>Guests<select name="guests">${[1,2,3,4,5,6].map(n=>'<option '+(n===2?'selected':'')+'>'+n+'</option>').join('')}</select></label>
  <label>Time<select name="time">${['12:30 PM','1:00 PM','6:30 PM','7:30 PM','8:00 PM','9:00 PM'].map(t=>'<option>'+t+'</option>').join('')}</select></label>

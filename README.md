@@ -1,6 +1,6 @@
 # Demo · Restaurant & Café
 
-A private walkthrough and test-order rehearsal for one fictional restaurant in Kochi. All food, people, places, prices and contact details are illustrative. Only test orders reach the local database. No payment gateway, messages, analytics, real restaurant integrations or deployment.
+A private walkthrough and test-order rehearsal for one fictional restaurant in Kozhikode. All food, people, places, prices and contact details are illustrative. Only test orders reach the local database. No payment gateway, messages, analytics, real restaurant integrations or deployment.
 
 ## Run and preview
 

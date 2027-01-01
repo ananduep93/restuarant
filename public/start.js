@@ -26,7 +26,7 @@ async function init(){
   delete sessionStorage.table
   const table=menu.codes?.[path.slice(3)]
   if(typeof table==='string'){
-   openPanel('<h2 id="sheet-title">Table '+table+'</h2><p>Demo · Kochi · Test table</p><button class="primary" id="confirm">Confirm table</button>')
+   openPanel('<h2 id="sheet-title">Table '+table+'</h2><p>Demo · Kozhikode · Test table</p><button class="primary" id="confirm">Confirm table</button>')
    $('#confirm').onclick=()=>{sessionStorage.table=table;location.replace('/menu')}
   }else notify('Table unavailable. Browsing the public menu.')
  }

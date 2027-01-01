@@ -7,13 +7,15 @@
 #mast.over{border:0;color:white}
 #mast .openbag,.get,#visit .primary{background:var(--lime);color:#251e10;border:none}
 .openbag b{background:#231817;color:var(--lime)}
-body.home #arrival{position:relative;overflow:clip;color:#fffaf0;background:radial-gradient(ellipse at 48% 37%,var(--glow),transparent 60%),var(--base);transition:--glow .4s,--base .4s}
+body.home #arrival{position:relative;overflow:clip;color:#fffaf0}
+body.home #arrival,.heroBackdrop{background:radial-gradient(ellipse at 48% 37%,var(--glow),transparent 60%),var(--base)}
 .gate{display:grid;position:relative;align-items:center;grid-template-columns:30% 45% 25%;width:91%;max-width:1590px;margin:auto;min-height:100svh;padding:95px 0 115px}
 .visual{grid-area:1/2;display:grid;place-items:center;position:relative;height:min(62svh,48vw);isolation:isolate}
 .heroWord,.dish i{position:absolute;pointer-events:none;text-transform:uppercase;font:800 min(24vw,42svh)/1 Barlow,sans-serif;letter-spacing:-.045em;color:#fff3e32b;z-index:-1}
 .heroWord{transform:translateY(calc(-1 * var(--drift))) scaleX(.79)}
 .heroArt{position:absolute;inset:0;touch-action:pan-y pinch-zoom;padding:0;width:100%;height:100%;transform:translateY(var(--drift));user-select:none}
-.heroArt img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 16px 10px #280e0b35);pointer-events:none}
+.heroBackdrop{position:absolute;inset:0;pointer-events:none}
+.heroArt img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 16px 10px #280e0b35);pointer-events:none}
 .intro p,.intro small,.intro h3{text-shadow:0 1px 4px #2b090750}
 .intro,.custom,.picker{position:relative;z-index:1}
 .intro small,.explore,.custom legend{font:800 11px Manrope,sans-serif;text-transform:uppercase;letter-spacing:.16em}
@@ -94,7 +96,7 @@ body #order,body.moving #order{background:#efe5d6}
  .picker{order:-1;position:relative;left:auto;bottom:auto;transform:none;width:100%;margin:12px auto 14px;gap:clamp(0px,1vw,8px)}
  .picker button{flex:0 0 44px;width:44px;height:44px;padding:2px}
  .picker img{height:34px}
- body.home #arrival{background:radial-gradient(ellipse 80% 30% at 50% 24%,var(--glow),transparent),var(--base)}
+ body.home #arrival,.heroBackdrop{background:radial-gradient(ellipse 80% 30% at 50% 24%,var(--glow),transparent),var(--base)}
  .heroWord{font-size:min(47vw,34svh)}
  .heroArt img{max-width:100%}
  .intro{text-align:center;width:100%}

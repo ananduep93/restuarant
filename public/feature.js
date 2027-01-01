@@ -67,8 +67,79 @@ export function feature(root,products,add){
    set(buttons[values.indexOf('Regular')>=0?values.indexOf('Regular'):name==='Spice'?1:0])
   }
  }
- function select(next){
-  index=(next+picks.length)%picks.length
+ const wrap=n=>(n+picks.length)%picks.length
+ const cache=new Map()
+ let target=0
+ // Store decoded images, including those waiting for their first swipe.
+ function prepare(i,priority='low'){
+  const id=picks[i],p=products[id]
+  const src=innerWidth<=820?mobile(p):id===5?'/venue/latte.webp':photo(p,'web')
+  if(!cache.has(src)){
+   const img=new Image()
+   img.draggable=false
+   img.alt=p.name
+   img.fetchPriority=priority
+   const ready=(async()=>{
+    for(const url of [src,photo(p),'/picks/'+p.id+'.webp']){
+     img.src=url
+     try{await img.decode();return img}catch{}
+    }
+    cache.delete(src)
+    return null
+   })()
+   cache.set(src,{img,ready})
+  }
+  const entry=cache.get(src)
+  if(priority==='high')entry.img.fetchPriority='high'
+  return entry.ready
+ }
+ function warm(i){
+  if(innerWidth<=820){
+   prepare(wrap(i+1))
+   prepare(wrap(i-1))
+  }
+ }
+ function swap(img,dir){
+  const previous=art.firstElementChild
+  root.querySelector('.heroBackdrop')?.remove()
+  for(const node of art.children)node.getAnimations().forEach(a=>a.cancel())
+  art.replaceChildren(img)
+  if(previous===img||document.body.classList.contains('still')||matchMedia('(prefers-reduced-motion:reduce)').matches)return
+  const layer=document.createElement('div')
+  layer.className='heroBackdrop'
+  layer.style.cssText=theme(picks[index])
+  root.prepend(layer)
+  previous.alt=''
+  art.append(previous)
+  const timing={duration:360,easing:'cubic-bezier(.25,.7,.3,1)',fill:'both'}
+  const fade=layer.animate([{opacity:1},{opacity:0}],timing)
+  const exit=previous.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX('+(-dir*6)+'%)'}],timing)
+  const enter=img.animate([{opacity:0,transform:'translateX('+(dir*6)+'%)'},{opacity:1,transform:'none'}],timing)
+  fade.onfinish=()=>{
+   layer.remove()
+   if(art.firstElementChild===img&&art.lastElementChild===previous){
+    previous.remove()
+    exit.cancel();enter.cancel()
+   }
+  }
+ }
+ async function select(next){
+  const i=wrap(next),token=++request
+  target=i
+  const img=await prepare(i,'high')
+  if(token!==request||!root.isConnected)return
+  if(!img){target=index;return}
+  img.alt=products[picks[i]].name
+  if(i===index)art.replaceChildren(img)
+  else{
+   const delta=wrap(i-index)
+   swap(img,delta<=picks.length/2?1:-1)
+   index=i
+   render()
+  }
+  warm(i)
+ }
+ function render(){
   const id=picks[index],p=item(),[word,base,glow,line]=themes[id]
   qty=1;side=false
   root.style.setProperty('--base',base);root.style.setProperty('--glow',glow)
@@ -76,33 +147,20 @@ export function feature(root,products,add){
   $('.intro h1').textContent=p.name
   $('.intro h3').textContent=line
   $('.intro p').textContent=p.description
-  $('.tags').innerHTML=[p.veg?'Vegetarian':'Non-veg',p.group,'Kochi'].map(t=>'<span>'+t+'</span>').join('')
+  $('.tags').innerHTML=[p.veg?'Vegetarian':'Non-veg',p.group,'Kozhikode'].map(t=>'<span>'+t+'</span>').join('')
   $('.heroWord').textContent=word
   picksButtons.forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
-  const img=$('.heroArt img'),token=++request
-  img.src='/picks/'+p.id+'.webp'
-  img.alt=p.name
-  const large=new Image()
-  large.fetchPriority='high'
-  large.src=innerWidth<=820?mobile(p):id===5?'/venue/latte.webp':photo(p,'web')
-  large.decode().then(()=>{if(token===request)img.src=large.src}).catch(()=>{
-   const fallback=new Image()
-   fallback.src=photo(p)
-   fallback.decode().then(()=>{if(token===request)img.src=fallback.src}).catch(()=>{})
-  })
-  if(token>1&&!document.body.classList.contains('still')&&!matchMedia('(prefers-reduced-motion:reduce)').matches)
-   img.animate([{opacity:.55,transform:'translateX(10px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'})
   options()
  }
  picksButtons.forEach((b,i)=>{
-  const choose=()=>{if(i!==index)select(i)}
+  const choose=()=>{if(i!==target)select(i)}
   b.onclick=choose
   b.onpointerup=e=>{
    if(e.pointerType==='touch'&&b.contains(document.elementFromPoint(e.clientX,e.clientY)))choose()
   }
  })
- $('.picker button').onclick=()=>select(index-1)
- $('.picker button:last-child').onclick=()=>select(index+1)
+ $('.picker button').onclick=()=>select(target-1)
+ $('.picker button:last-child').onclick=()=>select(target+1)
  $('.count button').onclick=()=>{qty=Math.max(1,qty-1);totals()}
  $('.count button:last-child').onclick=()=>{qty=Math.min(10,qty+1);totals()}
  for(const btn of root.querySelectorAll('.get'))btn.onclick=()=>add(item(),qty,side,Object.entries(choices).map(([k,v])=>k+': '+v).join(', '))
@@ -113,11 +171,13 @@ export function feature(root,products,add){
  art.onpointerup=e=>{
   if(!drag)return
   const dx=e.clientX-drag[0]
-  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(e.clientY-drag[1])){swiped=true;select(index-Math.sign(dx))}
+  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(e.clientY-drag[1])){swiped=true;select(target-Math.sign(dx))}
   drag=null
  }
  art.onpointercancel=()=>{drag=null}
- art.onclick=e=>{if(!swiped||e.detail===0)select(index+1);swiped=false}
+ art.onclick=e=>{if(!swiped||e.detail===0)select(target+1);swiped=false}
+ render()
  select(0)
+ warm(0)
  return ()=>{if(picks[index]===0)options();totals()}
 }
