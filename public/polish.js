@@ -156,18 +156,21 @@ export function initPolish(){
   cleanups.push(()=>dlg.remove())
  }
 
- // 6. Interactive Seat Preview inside #plan
+ // 6. Interactive Seat Preview, Guests Stepper & Time/Seat Pills inside #plan
  const plan=document.getElementById('plan')
  if(plan){
-  const select=plan.querySelector('select[name="seat"]')
+  const seatInput=plan.querySelector('input[name="seat"]')
+  const timeInput=plan.querySelector('input[name="time"]')
+  const guestsInput=plan.querySelector('input[name="guests"]')
+  const guestsLabel=plan.querySelector('.plan-stepper b')
   const out=plan.querySelector('output')
   const preview=document.createElement('div')
   preview.className='seat-preview'
   preview.innerHTML='<img alt="" loading="lazy"><span></span>'
   const img=preview.querySelector('img'),label=preview.querySelector('span')
-  plan.querySelector('button').before(preview)
+  plan.querySelector('.primary').before(preview)
   const updateSeat=()=>{
-   const [src,caption]=seatPhotos[select.value]||seatPhotos.Window
+   const [src,caption]=seatPhotos[seatInput?.value||'Window']||seatPhotos.Window
    if(img.getAttribute('src')===src)return
    img.classList.add('swap')
    setTimeout(()=>{
@@ -176,18 +179,59 @@ export function initPolish(){
    },img.getAttribute('src')?120:0)
   }
   updateSeat()
-  const onSeat=()=>updateSeat()
-  const onFormChange=()=>{out.classList.remove('confirmed')}
-  const onFormSubmit=()=>{out.classList.add('confirmed')}
-  select.addEventListener('change',onSeat)
-  plan.addEventListener('change',onFormChange)
-  plan.addEventListener('submit',onFormSubmit)
+  const onPlanClick=e=>{
+   const gb=e.target.closest('[data-g]')
+   if(gb&&guestsInput&&guestsLabel){
+    const n=Math.max(1,Math.min(6,Number(guestsInput.value)+Number(gb.dataset.g)))
+    guestsInput.value=String(n);guestsLabel.textContent=String(n)
+    out.classList.remove('confirmed');out.innerHTML='';return
+   }
+   const tb=e.target.closest('[data-time]')
+   if(tb&&timeInput){
+    timeInput.value=tb.dataset.time
+    plan.querySelectorAll('[data-time]').forEach(b=>b.setAttribute('aria-pressed',b===tb))
+    out.classList.remove('confirmed');out.innerHTML='';return
+   }
+   const sb=e.target.closest('[data-seat]')
+   if(sb&&seatInput){
+    seatInput.value=sb.dataset.seat
+    plan.querySelectorAll('[data-seat]').forEach(b=>b.setAttribute('aria-pressed',b===sb))
+    updateSeat()
+    out.classList.remove('confirmed');out.innerHTML=''
+   }
+  }
+  plan.addEventListener('click',onPlanClick)
   cleanups.push(()=>{
-   select.removeEventListener('change',onSeat)
-   plan.removeEventListener('change',onFormChange)
-   plan.removeEventListener('submit',onFormSubmit)
+   plan.removeEventListener('click',onPlanClick)
    preview.remove()
   })
+ }
+
+ // 6b. Gallery horizontal filmstrip indicator dots (mobile)
+ const galTrack=document.querySelector('#gallery .gallery')
+ const galDots=document.querySelector('#gallery .gal-dots')
+ if(galTrack&&galDots&&figures.length){
+  galDots.innerHTML=figures.map((_,i)=>`<button type="button" data-gd="${i}" aria-label="Photo ${i+1}"></button>`).join('')
+  const syncGal=()=>{
+   const mid=galTrack.scrollLeft+galTrack.clientWidth/2
+   let best=0,dist=Infinity
+   figures.forEach((f,i)=>{
+    const d=Math.abs(f.offsetLeft+f.offsetWidth/2-mid)
+    if(d<dist){dist=d;best=i}
+   })
+   galDots.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('active',i===best))
+  }
+  syncGal()
+  let graf=0
+  const onGalScroll=()=>{if(!graf)graf=requestAnimationFrame(()=>{graf=0;syncGal()})}
+  const onDotClick=e=>{
+   const b=e.target.closest('[data-gd]');if(!b)return
+   const f=figures[+b.dataset.gd]
+   if(f)galTrack.scrollTo({left:f.offsetLeft-(galTrack.clientWidth-f.offsetWidth)/2,behavior:'smooth'})
+  }
+  galTrack.addEventListener('scroll',onGalScroll,{passive:true})
+  galDots.addEventListener('click',onDotClick)
+  cleanups.push(()=>{cancelAnimationFrame(graf);galTrack.removeEventListener('scroll',onGalScroll);galDots.removeEventListener('click',onDotClick)})
  }
 
  // 7. Custom cursor pill (desktop fine pointer only)

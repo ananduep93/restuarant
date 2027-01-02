@@ -27,8 +27,33 @@ export function shop(menu,connected){
  function sync(){
   sessionStorage.basket=JSON.stringify(bag.map(({id,qty,raita})=>({id,qty,raita})))
   $('.openbag b').textContent=count()
-  if($('#tray'))$('#tray').innerHTML=bag.length?`<div class="board">${bag.slice(0,5).map(l=>`<img src="${photo(lookup(l.id))}" alt="${lookup(l.id).name}">`).join('')}</div><div class="tray-bar"><p>${count()} ${count()===1?'item':'items'} · ${money(subtotal())}</p><button class="primary">Review bag ↗</button></div>`:'<p>Your tray is empty.</p><a href="#menu" class="line">Explore the menu ↑</a>'
-  if($('#tray button'))$('#tray button').onclick=showBag
+  const tray=$('#tray')
+  if(!tray)return
+  if(bag.length){
+   tray.innerHTML=`<div class="board">${bag.slice(0,5).map(l=>`<img src="${photo(lookup(l.id))}" alt="${lookup(l.id).name}">`).join('')}</div>
+   <div class="tray-items">${bag.map((l,i)=>{
+    const p=lookup(l.id)
+    return `<div class="tray-row"><img src="${photo(p)}" alt=""><div><b>${p.name}</b><small>${l.raita?'+ Raita':''}${l.raita&&l.note?' · ':''}${esc(l.note||'')}</small></div>${stepper(l.qty,i)}<strong>${money(lineValue(l))}</strong></div>`
+   }).join('')}</div>
+   <div class="tray-bar"><p>${count()} ${count()===1?'item':'items'} · ${money(subtotal())}</p><button type="button" class="primary tray-review">Review bag ↗</button></div>`
+   tray.querySelector('.tray-items').onclick=e=>{
+    if(!e.target.dataset.delta)return
+    const idx=+e.target.parentElement.dataset.key
+    const d=+e.target.dataset.delta
+    if(d>0&&count()>=30)return
+    const next=bag[idx].qty+d
+    if(next<1)bag.splice(idx,1);else bag[idx].qty=Math.min(10,next)
+    sync()
+   }
+   tray.querySelector('.tray-review').onclick=showBag
+  }else{
+   const picks=['malabar-chicken-biriyani','iced-latte','cold-mocha'].map(lookup).filter(p=>p?.available)
+   tray.innerHTML=`<div class="tray-empty"><p>Your tray is empty. Start with a favourite:</p><div class="tray-picks">${picks.map(p=>`<button type="button" data-pick-add="${p.id}"><img src="/picks/${p.id}.webp" alt=""><span>${p.title}</span><b>+${money(p.price)}</b></button>`).join('')}</div><a href="#menu" class="line">Explore the full menu ↑</a></div>`
+   tray.querySelector('.tray-picks').onclick=e=>{
+    const b=e.target.closest('[data-pick-add]');if(!b)return
+    add(lookup(b.dataset.pickAdd),1,false,'',-1,b)
+   }
+  }
  }
  let confirmation=0
  function flyToBag(p,qty,side,source){
@@ -69,23 +94,172 @@ export function shop(menu,connected){
   if(edit>=0){if($('#checkout'))checkout();else showBag()}
   else flyToBag(p,qty,raita,origin)
  }
+ const addonCatalog=[
+  {id:'pappadam',tab:'Sides',name:'Pappadam',price:2000,img:'/addons/pappadam.jpg',orbit:true},
+  {id:'masala-egg',tab:'Sides',name:'Masala Egg',price:2500,img:'/addons/masala-egg.jpg',orbit:true},
+  {id:'pickle',tab:'Sides',name:'Date Pickle',price:1500,img:'/addons/pickle.jpg',orbit:true},
+  {id:'raita',tab:'Sides',name:'Raita',price:extra.price,img:photo(extra),isRaita:true},
+  {id:'salna',tab:'Sauces',name:'Salna Gravy',price:3000,img:'/addons/salna.jpg',orbit:true},
+  {id:'mint-lime',tab:'Drinks',name:'Mint Lime Cooler',price:8900,img:'/addons/mint-lime.jpg'},
+  {id:'iced-latte',tab:'Drinks',name:'Iced Latte',price:lookup('iced-latte').price,img:photo(lookup('iced-latte'))},
+  {id:'cold-mocha',tab:'Drinks',name:'Cold Mocha',price:lookup('cold-mocha').price,img:photo(lookup('cold-mocha'))}
+ ]
+ const portions=[
+  {id:'half',label:'Half',serves:'Serves 1 (light)',mult:.75},
+  {id:'regular',label:'Regular',serves:'Serves 1–2',mult:1},
+  {id:'family',label:'Family Pot',serves:'Serves 3–4',mult:1.8}
+ ]
  function detail(p,edit=-1){
   const l=bag[edit];let qty=l?.qty||1
-  openPanel(`<img class="large" src="${innerWidth<=820?mobile(p):photo(p,'web')}" alt=""><div class="eyebrow">${p.group} · ${p.veg?'Veg':'Non-veg'}</div><h2 id="sheet-title">${p.name}</h2>
+  if(p.group==='Biriyani'){
+   let step=1
+   let portion=portions[1]
+   let tab='Sides'
+   const picked=new Set(l?.raita&&extra.available?['raita']:[])
+   const orbitItems=addonCatalog.filter(a=>a.orbit)
+   const dishSrc=innerWidth<=820?mobile(p):photo(p,'web')
+   sheet.classList.add('builder-sheet')
+   openPanel(`
+   <div class="pb-top">
+    <button type="button" class="pb-icon pb-back" aria-label="Back">‹</button>
+    <div class="pb-title-wrap"><strong id="sheet-title">Pick your plate</strong><small>Demo · Kozhikode</small></div>
+    <button type="button" class="pb-icon pb-bag" aria-label="View bag">🛍<b>${count()}</b></button>
+   </div>
+   <div class="pb-stage">
+    ${orbitItems.map((a,i)=>`<img class="pb-orbit o${i}" src="${a.img}" alt="">`).join('')}
+    <div class="pb-plate">
+     <img class="pb-main sz-regular" src="${dishSrc}" alt="${p.name}">
+     <div class="pb-added-layer" aria-hidden="true"></div>
+    </div>
+   </div>
+   <div class="pb-card">
+    <div class="pb-step"></div>
+   </div>`)
+   const plate=$('.pb-plate'),mainImg=$('.pb-main'),stage=$('.pb-stage'),stepHost=$('.pb-step'),addedLayer=$('.pb-added-layer')
+   mainImg.onerror=()=>{mainImg.onerror=null;mainImg.src=photo(p)}
+   const calcUnit=()=>Math.round(p.price*portion.mult/100)*100+[...picked].reduce((s,id)=>s+(addonCatalog.find(a=>a.id===id)?.price||0),0)
+   const syncPlate=(triggerSwap=false)=>{
+    mainImg.className='pb-main sz-'+portion.id
+    plate.classList.toggle('has-sides',picked.size>0)
+    stage.classList.toggle('step-2',step===2)
+    $('.pb-title-wrap strong').textContent=step===1?'Pick your plate':p.name
+    if(triggerSwap){
+     plate.classList.remove('swapping');void plate.offsetWidth;plate.classList.add('swapping')
+    }
+    const items=[...picked].map(id=>addonCatalog.find(a=>a.id===id)).filter(Boolean)
+    addedLayer.innerHTML=items.slice(0,5).map((a,i)=>`<img class="pb-on-plate p${i}" src="${a.img}" alt="">`).join('')
+   }
+   const animatePrice=el=>{
+    if(!el)return
+    el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')
+   }
+   const flyToPlate=(srcEl,imgUrl,slotIdx)=>{
+    if(!srcEl||document.body.classList.contains('still')||matchMedia('(prefers-reduced-motion:reduce)').matches||!Element.prototype.animate)return
+    const from=srcEl.getBoundingClientRect()
+    const pr=plate.getBoundingClientRect()
+    const flyer=document.createElement('img')
+    flyer.className='pb-flyer'
+    flyer.src=imgUrl
+    document.body.append(flyer)
+    const sx=from.left+from.width/2-31,sy=from.top+from.height/2-31
+    const offsets=[[.08,.22],[.10,.48],[.22,.08],[.24,.62],[.64,.08]]
+    const [ox,oy]=offsets[slotIdx%offsets.length]
+    const tx=pr.left+pr.width*(ox+.16)-31,ty=pr.top+pr.height*(oy+.16)-31
+    const midX=(sx+tx)/2-18,midY=Math.min(sy,ty)-46
+    const anim=flyer.animate([
+     {transform:`translate3d(${sx}px,${sy}px,0) scale(.9)`,opacity:1},
+     {transform:`translate3d(${midX}px,${midY}px,0) scale(1.12) rotate(-10deg)`,opacity:1,offset:.52},
+     {transform:`translate3d(${tx}px,${ty}px,0) scale(1.18) rotate(-6deg)`,opacity:.95}
+    ],{duration:440,easing:'cubic-bezier(.22,1,.36,1)'})
+    anim.onfinish=()=>flyer.remove()
+    anim.oncancel=()=>flyer.remove()
+   }
+   const renderStep=(animateSwap=false)=>{
+    const unit=calcUnit()
+    if(step===1){
+     stepHost.innerHTML=`
+      <h2 class="pb-dish-name">${portion.id==='regular'?p.name:portion.label+' '+p.title}</h2>
+      <p class="pb-serves">${portion.serves}</p>
+      <div class="pb-price">${money(unit)}</div>
+      <div class="pb-portions">${portions.map(pt=>`<button type="button" class="pb-portion" data-p="${pt.id}" data-portion="${pt.id}" aria-pressed="${pt.id===portion.id}"><img src="${photo(p)}" alt=""><span>${pt.label}</span><small>${money(Math.round(p.price*pt.mult/100)*100)}</small></button>`).join('')}</div>
+      <div class="pb-cta-row"><button type="button" class="pb-cta" data-next="2">Continue · ${money(unit)} →</button></div>`
+    }else{
+     const list=addonCatalog.filter(a=>a.tab===tab)
+     stepHost.innerHTML=`
+      <div class="pb-price">${money(unit*qty)}</div>
+      <p class="pb-serves">${portion.label} · ${portion.serves}</p>
+      <div class="pb-tabs">${['Sides','Drinks','Sauces'].map(t=>`<button type="button" data-tab="${t}" aria-pressed="${t===tab}">${t}</button>`).join('')}<span class="pb-added-count">${picked.size?picked.size+' added':'Tap to add'}</span></div>
+      <div class="pb-addons">${list.map(a=>`<button type="button" class="pb-addon" data-addon="${a.id}" aria-pressed="${picked.has(a.id)}" ${a.isRaita&&!extra.available?'disabled':''}><img src="${a.img}" alt=""><b>${a.name}</b><small>+${money(a.price)}</small></button>`).join('')}</div>
+      <div class="pb-cta-row"><div id="quantity">${stepper(qty)}</div><button type="button" id="commit" class="pb-cta" ${p.available?'':'disabled'}>${p.available?(edit<0?'Add to bag':'Save')+' · '+money(unit*qty):'Sold out'}</button></div>`
+    }
+    syncPlate(animateSwap)
+   }
+   panel.onclick=e=>{
+    if(e.target.closest('.pb-back')){
+     if(step===2){step=1;renderStep(true)}
+     else{sheet.classList.add('menu-closing');setTimeout(()=>{sheet.classList.remove('menu-closing','builder-sheet');sheet.close()},220)}
+     return
+    }
+    if(e.target.closest('.pb-bag')){showBag();return}
+    if(e.target.closest('[data-next]')){step=2;renderStep(false);return}
+    const pb=e.target.closest('[data-portion]')
+    if(pb){
+     const next=portions.find(x=>x.id===pb.dataset.portion)||portions[1]
+     if(next.id!==portion.id){
+      portion=next;renderStep(true);animatePrice($('.pb-price'))
+     }
+     return
+    }
+    const tb=e.target.closest('[data-tab]')
+    if(tb){tab=tb.dataset.tab;renderStep(false);return}
+    const ab=e.target.closest('[data-addon]')
+    if(ab&&!ab.disabled){
+     const id=ab.dataset.addon
+     const adding=!picked.has(id)
+     const imgEl=ab.querySelector('img')
+     if(adding){
+      picked.add(id)
+      flyToPlate(imgEl,addonCatalog.find(a=>a.id===id).img,picked.size-1)
+      setTimeout(()=>{
+       renderStep(false);animatePrice($('.pb-price'))
+       const cta=$('#commit');if(cta){cta.classList.remove('bump');void cta.offsetWidth;cta.classList.add('bump')}
+      },190)
+     }else{
+      picked.delete(id)
+      renderStep(false);animatePrice($('.pb-price'))
+     }
+     return
+    }
+    if(e.target.dataset.delta){
+     qty=Math.max(1,Math.min(10,qty+Number(e.target.dataset.delta)))
+     renderStep(false);animatePrice($('.pb-price'));return
+    }
+    if(e.target.closest('#commit')){
+     const hasRaita=picked.has('raita')&&extra.available
+     const otherNames=[...picked].filter(id=>id!=='raita').map(id=>addonCatalog.find(a=>a.id===id)?.name).filter(Boolean)
+     const parts=[]
+     if(portion.id!=='regular')parts.push(portion.label)
+     if(otherNames.length)parts.push('+ '+otherNames.join(', '))
+     add(p,qty,hasRaita,parts.join(' · ').slice(0,120),edit,$('#commit'))
+    }
+   }
+   renderStep(false)
+   return
+  }
+  panel.onclick=null
+  sheet.classList.add('bag-sheet')
+  openPanel(`<div class="sheet-grip" aria-hidden="true"></div><img class="large" src="${innerWidth<=820?mobile(p):photo(p,'web')}" alt=""><div class="eyebrow">${p.group} · ${p.veg?'Veg':'Non-veg'}</div><h2 id="sheet-title">${p.name}</h2>
   <p>${p.description}</p><p class="fine">${demo}</p>
-  ${p.group==='Biriyani'?`<label class="extra"><input type="checkbox" id="extra" ${l?.raita&&extra.available?'checked':''} ${extra.available?'':'disabled'}> Extra raita · ${extra.available?'+'+money(extra.price):'Sold out'} per serving</label>`:''}
   <label>Kitchen note (test only, no personal details)<input id="note" maxlength="120" placeholder="e.g. Less spicy" value="${esc(l?.note||'')}"></label>
   <div class="buy"><div id="quantity"></div><button id="commit" class="primary"></button></div><p role="alert" id="detailError"></p>`)
   $('.large').onerror=()=>{$('.large').onerror=null;$('.large').src=photo(p)}
-  const raita=()=>!!$('#extra')?.checked
   function update(){
    $('#quantity').innerHTML=stepper(qty)
-   $('#commit').textContent=p.available?(edit<0?'Add to bag':'Save')+' · '+money(qty*(p.price+(raita()?extra.price:0))):'Sold out'
+   $('#commit').textContent=p.available?(edit<0?'Add to bag':'Save')+' · '+money(qty*p.price):'Sold out'
    $('#commit').disabled=!p.available
   }
   $('#quantity').onclick=e=>{if(e.target.dataset.delta){qty+=Number(e.target.dataset.delta);update()}}
-  if($('#extra'))$('#extra').onchange=update
-  $('#commit').onclick=()=>add(p,qty,raita(),$('#note').value.trim(),edit,$('#commit'))
+  $('#commit').onclick=()=>add(p,qty,false,$('#note').value.trim(),edit,$('#commit'))
   update()
  }
  function bindLines(root,render){
@@ -103,6 +277,8 @@ export function shop(menu,connected){
  function showBag(){
   confirmation++
   if($('#checkout')){$('#checkout').scrollIntoView();return}
+  panel.onclick=null
+  sheet.classList.remove('builder-sheet')
   sheet.classList.add('bag-sheet')
   openPanel(`<div class="sheet-grip" aria-hidden="true"></div><h2 id="sheet-title">Your bag</h2><p class="fine">${demo}</p>`+(bag.length?`
   <div class="lines">${lineMarkup()}</div><div class="total">Subtotal <strong>${money(subtotal())}</strong></div>

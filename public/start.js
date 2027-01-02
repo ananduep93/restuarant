@@ -6,21 +6,21 @@ if('scrollRestoration' in history)history.scrollRestoration='manual'
 if(!location.hash)scrollTo({top:0,behavior:'instant'})
 const closeSheet=()=>{
  if(!sheet.open)return
- const animated=(sheet.classList.contains('bag-sheet')||(sheet.classList.contains('menu-sheet')&&matchMedia('(max-width: 820px)').matches))&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.body.classList.contains('still')
+ const animated=(sheet.classList.contains('bag-sheet')||sheet.classList.contains('builder-sheet')||(sheet.classList.contains('menu-sheet')&&matchMedia('(max-width: 820px)').matches))&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.body.classList.contains('still')
  if(animated){
   sheet.classList.add('menu-closing')
-  setTimeout(()=>{sheet.classList.remove('menu-closing','menu-sheet','bag-sheet');sheet.close()},220)
+  setTimeout(()=>{sheet.classList.remove('menu-closing','menu-sheet','bag-sheet','builder-sheet');sheet.close()},220)
  }else{
-  sheet.classList.remove('menu-closing','menu-sheet','bag-sheet')
+  sheet.classList.remove('menu-closing','menu-sheet','bag-sheet','builder-sheet')
   sheet.close()
  }
 }
 $('.close').onclick=closeSheet
 sheet.addEventListener('cancel',e=>{
- if(sheet.classList.contains('bag-sheet')||(sheet.classList.contains('menu-sheet')&&matchMedia('(max-width: 820px)').matches)){e.preventDefault();closeSheet()}
+ if(sheet.classList.contains('bag-sheet')||sheet.classList.contains('builder-sheet')||(sheet.classList.contains('menu-sheet')&&matchMedia('(max-width: 820px)').matches)){e.preventDefault();closeSheet()}
 })
 sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet()})
-sheet.addEventListener('close',()=>sheet.classList.remove('menu-sheet','bag-sheet','menu-closing'))
+sheet.addEventListener('close',()=>sheet.classList.remove('menu-sheet','bag-sheet','builder-sheet','menu-closing'))
 $('#more').onclick=()=>{
  sheet.classList.add('menu-sheet')
  openPanel('<div class="sheet-grip" aria-hidden="true"></div><h2 id="sheet-title">Explore</h2><nav>'+$('#mast nav').innerHTML+'</nav>')
