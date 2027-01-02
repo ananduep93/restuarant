@@ -1,31 +1,36 @@
 import {themes,theme,mobile} from './feature.js'
 import {$,api,esc,openPanel,panel,sheet,notify,demo,services,people,phones,addresses,slots} from './shared.js'
-import {photo,money} from './products.js'
+import {photo,money,extrasFor,portions,quote} from './products.js'
 
 export function shop(menu,connected){
  const products=menu.products,lookup=id=>products.find(p=>p.id===id)
  const extra=lookup('raita'),params=new URLSearchParams(location.search)
+ const priceLine=l=>quote(lookup(l.id),products,l.portion,[...l.addons,...(l.raita?['raita']:[])])
+ const description=l=>[priceLine(l)?.label,l.note].filter(Boolean).join(' · ')
  let bag=[],service=sessionStorage.table?'Dine-in':'Takeaway'
  try{
   for(const l of JSON.parse(sessionStorage.basket||'[]')){
    const p=lookup(l.id)
-   if(p&&p!==extra&&Number.isInteger(l.qty)&&l.qty>0&&l.qty<=10)bag.push({id:p.id,qty:l.qty,raita:!!l.raita&&p.group==='Biriyani',note:''})
+   if(p&&p!==extra&&Number.isInteger(l.qty)&&l.qty>0&&l.qty<=10){
+    const line={id:p.id,qty:l.qty,raita:!!l.raita&&p.group==='Biriyani',note:'',portion:l.portion??'regular',addons:l.addons??[]}
+    if(Array.isArray(line.addons)&&!line.addons.includes('raita')&&priceLine(line))bag.push(line)
+   }
   }
  }catch{}
  const count=()=>bag.reduce((s,l)=>s+l.qty,0)
- const lineValue=l=>l.qty*(lookup(l.id).price+(l.raita?extra.price:0))
+ const lineValue=l=>l.qty*(priceLine(l)?.unit??0)
  const subtotal=()=>bag.reduce((s,l)=>s+lineValue(l),0)
- const available=l=>lookup(l.id).available&&(!l.raita||extra.available)
+ const available=l=>priceLine(l)&&lookup(l.id).available&&(!l.raita||extra.available)
  const fee=()=>service==='Delivery'?4000:0
  const stepper=(qty,key='')=>`<div class="stepper" data-key="${key}"><button type="button" aria-label="Decrease quantity" data-delta="-1" ${qty<=1?'disabled':''}>−</button><span>${qty}</span><button type="button" aria-label="Increase quantity" data-delta="1" ${qty>=10?'disabled':''}>+</button></div>`
  const lineMarkup=()=>bag.map((l,i)=>{
   const p=lookup(l.id)
   return `<div class="bagline"><img src="${photo(p)}" alt=""><div><b>${p.name}</b> ${available(l)?'':'<strong>Sold out</strong>'}
-  ${l.raita?'<small> + Raita · '+money(extra.price)+'</small>':''}<small>${esc(l.note)}</small>
+  ${l.raita?'<small> + Raita · '+money(extra.price)+'</small>':''}<small>${esc(description(l))}</small>
   <div class="edit">${stepper(l.qty,i)}<button type="button" data-edit="${i}">Edit</button><button type="button" data-remove="${i}">Remove</button></div></div><b>${money(lineValue(l))}</b></div>`
  }).join('')
  function sync(){
-  sessionStorage.basket=JSON.stringify(bag.map(({id,qty,raita})=>({id,qty,raita})))
+  sessionStorage.basket=JSON.stringify(bag.map(({id,qty,raita,portion,addons})=>({id,qty,raita,portion,addons})))
   $('.openbag b').textContent=count()
   const tray=$('#tray')
   if(!tray)return
@@ -33,7 +38,7 @@ export function shop(menu,connected){
    tray.innerHTML=`<div class="board">${bag.slice(0,5).map(l=>`<img src="${photo(lookup(l.id))}" alt="${lookup(l.id).name}">`).join('')}</div>
    <div class="tray-items">${bag.map((l,i)=>{
     const p=lookup(l.id)
-    return `<div class="tray-row"><img src="${photo(p)}" alt=""><div><b>${p.name}</b><small>${l.raita?'+ Raita':''}${l.raita&&l.note?' · ':''}${esc(l.note||'')}</small></div>${stepper(l.qty,i)}<strong>${money(lineValue(l))}</strong></div>`
+    return `<div class="tray-row"><img src="${photo(p)}" alt=""><div><b>${p.name}</b><small>${l.raita?'+ Raita':''}${l.raita&&description(l)?' · ':''}${esc(description(l))}</small></div>${stepper(l.qty,i)}<strong>${money(lineValue(l))}</strong></div>`
    }).join('')}</div>
    <div class="tray-bar"><p>${count()} ${count()===1?'item':'items'} · ${money(subtotal())}</p><button type="button" class="primary tray-review">Review bag ↗</button></div>`
    tray.querySelector('.tray-items').onclick=e=>{
@@ -81,41 +86,30 @@ export function shop(menu,connected){
   flight.onfinish=()=>{mini.remove();arrived()}
   flight.oncancel=()=>mini.remove()
  }
- function add(p,qty=1,raita=false,note='',edit=-1,source=null){
+ function add(p,qty=1,raita=false,note='',edit=-1,source=null,portion='regular',addons=[]){
+  addons=[...addons].sort()
   if(!p.available||raita&&!extra.available)return
-  const same=bag.find((l,i)=>i!==edit&&l.id===p.id&&l.raita===raita&&l.note===note)
+  const same=bag.find((l,i)=>i!==edit&&l.id===p.id&&l.raita===raita&&l.note===note&&l.portion===portion&&l.addons.join()===addons.join())
   const issue=qty+(same?.qty||0)>10?'Maximum 10 per line.':count()+qty-(bag[edit]?.qty||0)>30?'Maximum 30 items per order.':''
   if(issue){if(sheet.open&&$('#detailError'))$('#detailError').textContent=issue;else notify(issue);return}
   if(edit>=0)bag.splice(edit,1)
   if(same)same.qty+=qty
-  else bag.splice(edit>=0?edit:bag.length,0,{id:p.id,qty,raita,note})
+  else bag.splice(edit>=0?edit:bag.length,0,{id:p.id,qty,raita,note,portion,addons})
   const origin=source?.getBoundingClientRect()
   sync();sheet.close()
   if(edit>=0){if($('#checkout'))checkout();else showBag()}
   else flyToBag(p,qty,raita,origin)
  }
- const addonCatalog=[
-  {id:'pappadam',tab:'Sides',name:'Pappadam',price:2000,img:'/addons/pappadam.jpg',orbit:true},
-  {id:'masala-egg',tab:'Sides',name:'Masala Egg',price:2500,img:'/addons/masala-egg.jpg',orbit:true},
-  {id:'pickle',tab:'Sides',name:'Date Pickle',price:1500,img:'/addons/pickle.jpg',orbit:true},
-  {id:'raita',tab:'Sides',name:'Raita',price:extra.price,img:photo(extra),isRaita:true},
-  {id:'salna',tab:'Sauces',name:'Salna Gravy',price:3000,img:'/addons/salna.jpg',orbit:true},
-  {id:'mint-lime',tab:'Drinks',name:'Mint Lime Cooler',price:8900,img:'/addons/mint-lime.jpg'},
-  {id:'iced-latte',tab:'Drinks',name:'Iced Latte',price:lookup('iced-latte').price,img:photo(lookup('iced-latte'))},
-  {id:'cold-mocha',tab:'Drinks',name:'Cold Mocha',price:lookup('cold-mocha').price,img:photo(lookup('cold-mocha'))}
- ]
- const portions=[
-  {id:'half',label:'Half',serves:'Serves 1 (light)',mult:.75},
-  {id:'regular',label:'Regular',serves:'Serves 1–2',mult:1},
-  {id:'family',label:'Family Pot',serves:'Serves 3–4',mult:1.8}
- ]
  function detail(p,edit=-1){
+  sheet.classList.remove('bag-sheet','builder-sheet')
   const l=bag[edit];let qty=l?.qty||1
+  const addonCatalog=extrasFor(p,products)
+  const picked=new Set(l?.addons||[])
   if(p.group==='Biriyani'){
    let step=1
-   let portion=portions[1]
+   let portion=portions.find(pt=>pt.id===l?.portion)||portions[1]
    let tab='Sides'
-   const picked=new Set(l?.raita&&extra.available?['raita']:[])
+   if(l?.raita&&extra.available)picked.add('raita')
    const orbitItems=addonCatalog.filter(a=>a.orbit)
    const dishSrc=innerWidth<=820?mobile(p):photo(p,'web')
    sheet.classList.add('builder-sheet')
@@ -137,7 +131,7 @@ export function shop(menu,connected){
    </div>`)
    const plate=$('.pb-plate'),mainImg=$('.pb-main'),stage=$('.pb-stage'),stepHost=$('.pb-step'),addedLayer=$('.pb-added-layer')
    mainImg.onerror=()=>{mainImg.onerror=null;mainImg.src=photo(p)}
-   const calcUnit=()=>Math.round(p.price*portion.mult/100)*100+[...picked].reduce((s,id)=>s+(addonCatalog.find(a=>a.id===id)?.price||0),0)
+   const calcUnit=()=>quote(p,products,portion.id,[...picked]).unit
    const syncPlate=(triggerSwap=false)=>{
     mainImg.className='pb-main sz-'+portion.id
     plate.classList.toggle('has-sides',picked.size>0)
@@ -220,10 +214,7 @@ export function shop(menu,connected){
      if(adding){
       picked.add(id)
       flyToPlate(imgEl,addonCatalog.find(a=>a.id===id).img,picked.size-1)
-      setTimeout(()=>{
-       renderStep(false);animatePrice($('.pb-price'))
-       const cta=$('#commit');if(cta){cta.classList.remove('bump');void cta.offsetWidth;cta.classList.add('bump')}
-      },190)
+      renderStep(false);animatePrice($('.pb-price'))
      }else{
       picked.delete(id)
       renderStep(false);animatePrice($('.pb-price'))
@@ -236,11 +227,7 @@ export function shop(menu,connected){
     }
     if(e.target.closest('#commit')){
      const hasRaita=picked.has('raita')&&extra.available
-     const otherNames=[...picked].filter(id=>id!=='raita').map(id=>addonCatalog.find(a=>a.id===id)?.name).filter(Boolean)
-     const parts=[]
-     if(portion.id!=='regular')parts.push(portion.label)
-     if(otherNames.length)parts.push('+ '+otherNames.join(', '))
-     add(p,qty,hasRaita,parts.join(' · ').slice(0,120),edit,$('#commit'))
+     add(p,qty,hasRaita,l?.note||'',edit,$('#commit'),portion.id,[...picked].filter(id=>id!=='raita'))
     }
    }
    renderStep(false)
@@ -250,16 +237,28 @@ export function shop(menu,connected){
   sheet.classList.add('bag-sheet')
   openPanel(`<div class="sheet-grip" aria-hidden="true"></div><img class="large" src="${innerWidth<=820?mobile(p):photo(p,'web')}" alt=""><div class="eyebrow">${p.group} · ${p.veg?'Veg':'Non-veg'}</div><h2 id="sheet-title">${p.name}</h2>
   <p>${p.description}</p><p class="fine">${demo}</p>
+  <div class="pairings"><h3>Extras <small>Per serving</small></h3>
+   <div class="pair-options">${addonCatalog.map(a=>`<button type="button" data-addon="${a.id}" aria-pressed="${picked.has(a.id)}"><img src="${a.img}" alt=""><span>${a.name}<small>+${money(a.price)}</small></span></button>`).join('')}</div>
+  </div>
   <label>Kitchen note (test only, no personal details)<input id="note" maxlength="120" placeholder="e.g. Less spicy" value="${esc(l?.note||'')}"></label>
   <div class="buy"><div id="quantity"></div><button id="commit" class="primary"></button></div><p role="alert" id="detailError"></p>`)
   $('.large').onerror=()=>{$('.large').onerror=null;$('.large').src=photo(p)}
+  $('.pair-options').onclick=e=>{
+   const button=e.target.closest('[data-addon]')
+   if(!button)return
+   const id=button.dataset.addon
+   if(picked.has(id))picked.delete(id)
+   else picked.add(id)
+   button.setAttribute('aria-pressed',picked.has(id))
+   update()
+  }
   function update(){
    $('#quantity').innerHTML=stepper(qty)
-   $('#commit').textContent=p.available?(edit<0?'Add to bag':'Save')+' · '+money(qty*p.price):'Sold out'
+   $('#commit').textContent=p.available?(edit<0?'Add to bag':'Save')+' · '+money(qty*quote(p,products,'regular',[...picked]).unit):'Sold out'
    $('#commit').disabled=!p.available
   }
   $('#quantity').onclick=e=>{if(e.target.dataset.delta){qty+=Number(e.target.dataset.delta);update()}}
-  $('#commit').onclick=()=>add(p,qty,false,$('#note').value.trim(),edit,$('#commit'))
+  $('#commit').onclick=()=>add(p,qty,false,$('#note').value.trim(),edit,$('#commit'),'regular',[...picked])
   update()
  }
  function bindLines(root,render){

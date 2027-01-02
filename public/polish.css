@@ -1860,3 +1860,13 @@ body.home footer{
  }
  body.home #kitchen .pin .threshold{top:16px}
 }
+.pairings{margin:20px 0}
+.pairings h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;font:800 18px Manrope,sans-serif}
+.pairings h3 small{font:600 12px Manrope,sans-serif}
+.pair-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(144px,100%),1fr));gap:8px}
+.pair-options button{display:flex;align-items:center;text-align:left;gap:8px;padding:7px;border-radius:16px;background:#f7f2e9;color:#241c17;border:1px solid #e7ded2;font:700 13px/1.25 Manrope,sans-serif}
+.pair-options img{width:46px;height:46px;border-radius:12px;object-fit:contain}
+.pair-options button small{display:block;font-size:12px;margin-top:4px}
+.pair-options button[aria-pressed=true]{background:#e5f799;border-color:#426020}
+.pair-options button[aria-pressed=true] small:after{content:' ✓'}
+@media(max-width:420px){.pair-options{grid-template-columns:repeat(2,minmax(0,1fr))}.pair-options img{width:32px;height:38px}.pair-options button{font-size:12px;gap:4px}}

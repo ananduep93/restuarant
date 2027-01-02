@@ -2,7 +2,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {mkdirSync,writeFileSync,existsSync,readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {randomBytes,scryptSync,timingSafeEqual,createHash,createHmac} from 'node:crypto'
-import {catalogue} from './public/products.js'
+import {catalogue,quote} from './public/products.js'
 import {people,phones,addresses,services,slots,nextStatus} from './public/rules.js'
 const token=()=>randomBytes(32).toString('base64url')
 const hash=v=>createHash('sha256').update(v).digest('hex')
@@ -67,13 +67,17 @@ export function createService(dir){
   const extra=m.products.at(-1)
   let total=service==='Delivery'?4000:0,count=0
   const lines=items.map(l=>{
-   check(fields(l,'id qty raita note')&&Number.isInteger(l.qty)&&l.qty>=1&&l.qty<=10&&text(l.note,120)&&typeof l.raita==='boolean')
+   check((fields(l,'id qty raita note')||fields(l,'id qty raita note portion addons'))&&Number.isInteger(l.qty)&&l.qty>=1&&l.qty<=10&&text(l.note,120)&&typeof l.raita==='boolean')
    const p=m.products.find(p=>p.id===l.id)
    check(p&&p!==extra&&(!l.raita||p.group==='Biriyani'))
    check(p.available&&(!l.raita||extra.available),'Item unavailable. Please edit your bag.',409)
    count+=l.qty;const side=l.raita?extra.price:0
-   total+=(p.price+side)*l.qty
-   return [p.id,p.name,p.price,l.qty,side,l.note.trim()]
+   const {portion='regular',addons=[]}=l
+   check(Array.isArray(addons)&&addons.length<=8&&!addons.includes('raita'))
+   const price=quote(p,m.products,portion,[...addons,...(l.raita?['raita']:[])])
+   check(price)
+   total+=price.unit*l.qty
+   return [p.id,p.name,price.unit-side,l.qty,side,[price.label,l.note.trim()].filter(Boolean).join(' · ')]
   })
   check(count<=30)
   const {lastInsertRowid:id}=q("INSERT INTO orders(request,fingerprint,verifier,created,day,service,choice,name,phone,total,status,reason,version) VALUES(?,?,?,?,?,?,?,?,?,?,'Received','',1)").run(request,fingerprint,hash(receipt),Date.now(),date(),service,choice,name,phone,total)
